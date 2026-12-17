@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>《여섯 번째 대멸종》 후속 활동 시뮬레이션</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --line: #dbe3ee;
+      --accent: #334155;
+      --primary: #2563eb;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Fixed subtle top-right admin trigger */
+    #adminTriggerBtn {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.92);
+      color: #475569;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+    #adminTriggerBtn:hover {
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    #demoDotBadge {
+      position: fixed;
+      top: 12px;
+      left: 10px;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    #demoDotBadge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #d97706;
+    }
+
+    /* Toast */
+    #toastBox {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+    }
+
+    /* ========== 1. INTRO SCREEN (Un-highlighted long prose) ========== */
+    #introScreen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 44px 16px 26px;
+      background: #f8f9fb;
+      cursor: pointer;
+      user-select: none;
+    }
+    .intro-inner {
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 22px 20px;
+    }
+    .intro-title {
+      margin: 0 0 14px 0;
+      font-size: 17px;
+      font-weight: 600;
+      color: #334155;
+      letter-spacing: -0.02em;
+    }
+    .intro-prose {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.56;
+      color: #4b5563;
+      font-weight: 400;
+      text-align: justify;
+      word-break: break-all;
+      letter-spacing: -0.015em;
+    }
+    .intro-footer {
+      max-width: 780px;
+      width: 100%;
+      margin: 18px auto 0;
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    /* ========== 2. CLASSROOM SCREEN ========== */
+    #gameScreen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 10px 18px;
+      background: #e9eef4;
+    }
+    .game-topbar {
+      width: 100%;
+      max-width: 680px;
+      padding-right: 78px;
+      margin-bottom: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .game-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .game-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .mission-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .mission-pill.done {
+      background: #ecfdf5;
+      border-color: #86efac;
+      color: #166534;
+    }
+    /* Subtle flat control strip (diffusion of responsibility) */
+    .monitor-strip {
+      font-size: 11.5px;
+      color: #64748b;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-weight: 500;
+      width: fit-content;
+    }
+
+    .board-wrapper {
+      width: 100%;
+      max-width: 680px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+      position: relative;
+    }
+
+    #classroomSvg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .spot {
+      cursor: pointer;
+    }
+    .spot:hover {
+      opacity: 0.92;
+    }
+
+    #playerToken, #friendToken, #teacherToken {
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .game-hint {
+      width: 100%;
+      max-width: 680px;
+      margin-top: 8px;
+      text-align: center;
+      font-size: 11.5px;
+      color: #64748b;
+    }
+
+    /* Notice Banner over Blackboard */
+    #blackboardNoticeOverlay {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92%, 470px);
+      background: rgba(15, 23, 42, 0.94);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      z-index: 15;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25);
+    }
+    .notice-label {
+      font-size: 11px;
+      color: #fde68a;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .notice-main {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 9px;
+    }
+    .notice-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    #noticeBarFill {
+      height: 100%;
+      width: 100%;
+      background: #4ade80;
+      transition: width 0.08s linear;
+    }
+
+    /* ========== 3. COMPLETION SCREEN ========== */
+    #completeScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+    }
+    .card-center {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 26px 22px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+    .save-pill {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+      margin-bottom: 12px;
+    }
+    .save-pill.warn {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 18px 0;
+      text-align: left;
+    }
+    .summary-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .summary-item .k {
+      font-size: 11px;
+      color: #64748b;
+      margin-bottom: 3px;
+    }
+    .summary-item .v {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* ========== MODALS & SHEETS ========== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(15, 23, 42, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.bottom-on-mobile {
+      align-items: flex-end;
+      padding: 0;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop.bottom-on-mobile {
+        align-items: center;
+        padding: 14px;
+      }
+    }
+    .modal-panel {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 18px;
+      border: 1px solid #e2e8f0;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-backdrop.bottom-on-mobile .modal-panel {
+      border-radius: 18px 18px 0 0;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop.bottom-on-mobile .modal-panel {
+        border-radius: 18px;
+      }
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .npc-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .npc-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-msg {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #1e293b;
+      font-weight: 600;
+      margin: 0 0 14px 0;
+      white-space: pre-line;
+    }
+    .option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+      font-family: inherit;
+    }
+    .btn:hover { background: #eef2ff; border-color: #93c5fd; }
+    .btn:disabled { opacity: 0.65; cursor: default; }
+    .btn.center { text-align: center; }
+    .btn.primary {
+      background: #1e293b;
+      border-color: #1e293b;
+      color: #ffffff;
+      text-align: center;
+      font-weight: 700;
+    }
+    .btn.primary:hover { background: #0f172a; }
+    .btn.blue {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+      text-align: center;
+      font-weight: 700;
+    }
+    .btn.green {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+      text-align: center;
+      font-weight: 700;
+    }
+    .btn.small {
+      width: auto;
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 9px;
+      text-align: center;
+    }
+    .feedback-box {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .feedback-box.ok {
+      background: #ecfdf5;
+      border-color: #86efac;
+      color: #166534;
+      font-weight: 700;
+    }
+    .feedback-box.no {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: #9a3412;
+      font-weight: 700;
+    }
+
+    /* ========== ADMIN DASHBOARD ========== */
+    .admin-panel {
+      width: 100%;
+      max-width: 980px;
+      max-height: 92vh;
+      background: #f8fafc;
+      border-radius: 18px;
+      border: 1px solid #cbd5e1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+    }
+    .admin-header {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .admin-body {
+      padding: 16px 18px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+    .status-pill.err {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+    .admin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .ab-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .ab-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .stat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 15px;
+    }
+    .stat-card.b {
+      border-color: #bfdbfe;
+    }
+    .stat-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (min-width: 520px) {
+      .stat-mini-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .stat-box {
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .stat-box .lbl { font-size: 11px; color: #64748b; }
+    .stat-box .val { font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+    .chart-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 15px;
+    }
+    .bar-group { margin-bottom: 12px; }
+    .bar-group:last-child { margin-bottom: 0; }
+    .bar-label { font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 58px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 14px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill-a { height: 100%; background: #64748b; border-radius: 999px; }
+    .bar-fill-b { height: 100%; background: #2563eb; border-radius: 999px; }
+    .table-wrap {
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      text-align: left;
+    }
+    th, td {
+      padding: 8px 9px;
+      border-bottom: 1px solid #f1f5f9;
+      white-space: nowrap;
+    }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+    }
+    .pw-input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 16px;
+      text-align: center;
+      letter-spacing: 0.25em;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .err-text {
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: 600;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 10px 12px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Subtle Admin Trigger -->
+  <button id="adminTriggerBtn" type="button" aria-label="관리자 데이터">🔒 관리자</button>
+
+  <!-- Subtle Demo Mode Indicator -->
+  <div id="demoDotBadge" class="hidden"><span class="dot"></span><span>시연 모드</span></div>
+
+  <!-- Toast -->
+  <div id="toastBox" class="hidden"></div>
+
+  <!-- ==================== 1. INTRO SCREEN ==================== -->
+  <section id="introScreen" role="button" tabindex="0" aria-label="화면을 한 번 터치하면 시작합니다.">
+    <div class="intro-inner">
+      <h1 class="intro-title">《여섯 번째 대멸종》 후속 활동 시뮬레이션</h1>
+      <p class="intro-prose">이 활동은 엘리자베스 콜버트의 저서 여섯 번째 대멸종을 읽고 난 뒤 일상생활 속에서 학생들이 환경을 지키기 위해 실제로 어떻게 행동하는지에 대해 탐구하려는 목적을 가지고 제작된 후속 활동 시뮬레이션입니다. 우리가 매일 머무는 학교 교실에서는 수업이 진행되는 동안 조명 기구와 냉난방기가 지속적으로 가동되며 상당한 양의 전기에너지를 소비하게 되는데, 특히 이동수업을 위해 교실을 비우거나 쉬는 시간에 외부로 이동할 때 교실 내부의 전등과 냉난방기 전원을 끄지 않고 그대로 방치하는 경우 불필요한 전력 소비와 대기전력이 누적되어 에너지 낭비로 이어집니다. 현재 우리나라를 비롯한 많은 국가의 전력 생산 구조는 여전히 석탄과 액화천연가스 같은 화석연료의 연소에 의존하고 있으며, 학교 건물과 각 교실에서 사용되는 조명 전력 및 냉난방 전력 역시 이러한 중앙 집중식 발전소에서 생산되어 송전망을 거쳐 공급됩니다. 따라서 사용하지 않는 빈 교실에서 전등이나 냉난방기가 켜진 상태로 유지되면 그 시간만큼 추가적인 전력 부하가 발전소에 누적되고, 발전소는 해당 수요를 맞추기 위해 더 많은 화석연료를 연소시켜 대기 중으로 이산화탄소와 메테인 및 아산화질소와 같은 온실가스를 지속적으로 배출하게 됩니다. 대기 중에 축적된 이산화탄소는 지표면에서 우주로 방출되는 적외선 복사에너지를 흡수하고 다시 지표 방향으로 재방출함으로써 지구의 복사평형을 교란하고 온실효과를 심화시키며, 그 결과 지구 평균 기온이 상승하는 현상이 가속화됩니다. 이와 동시에 대기 중 이산화탄소의 약 삼분의 일가량은 해양 표면으로 용해되어 물 분자와 반응하면서 탄산을 생성하고 수소 이온 농도를 증가시켜 바닷물의 수소이온농도지수를 낮추는 해양 산성화를 유발하는데, 이러한 해양 산성화와 해수면 수온 상승은 탄산칼슘 골격을 형성해야 하는 조초산호와 각종 패류 및 플랑크톤의 석회화 작용을 저해하여 산호초 백화 현상과 군락 붕괴로 이어지게 됩니다. 전 세계 해양 생물종의 상당수가 산호초를 서식지와 산란지 및 먹이망의 기반으로 삼고 있기 때문에 해양 기반 생태계의 붕괴는 곧바로 연쇄적인 생물다양성 감소로 확산되며, 육상 생태계 역시 기온 상승과 강수 패턴의 변화, 극단적 기상 현상의 빈도 증가로 인해 기존 서식지가 파편화되거나 소멸되는 압력을 받게 됩니다. 과거 지질시대에 발생했던 다섯 차례의 대멸종이 수십만 년에서 수백만 년에 걸친 자연적 기후 변동이나 소행성 충돌 및 대규모 화산 폭발 같은 외부 요인으로 진행되었던 것과 달리, 현재 진행 중인 여섯 번째 대멸종은 인간이라는 단일 생물종의 산업 활동과 에너지 소비로 인해 환경 변화 속도가 생물이 자연선택과 유전적 변이를 통해 적응할 수 있는 진화 속도를 앞지른다는 점에서 차이를 지닙니다. 특히 학교와 같은 공공 시설에서 냉난방기가 차지하는 전력 소비 비중은 계절에 따라 전체 건물 에너지 사용량의 절반 이상에 달할 수 있으며, 사용하지 않는 조명 기구에서 발생하는 전력 소모와 대기전력 또한 한 학급 단위에서는 사소해 보일 수 있으나 전체 학교와 지역사회 및 국가 단위로 누적될 경우 막대한 규모의 전력 피크 수요와 탄소 배출량 증가로 직결됩니다. 개인이 교실을 나서기 전 전등 스위치를 내리고 냉난방기 가동을 중단하는 행동은 비록 한 번의 실천으로 지구 전체의 기온 상승을 즉각 멈출 수는 없지만, 반복되는 일상 속의 에너지 절감 행동이 집단적으로 축적될 때 발전소의 첨두 부하를 완화하고 온실가스 누적 배출량을 줄이며 궁극적으로 서식지 파괴 압력과 생물다양성 손실 속도를 늦추는 데 기여하게 됩니다. 본 시뮬레이션은 실제 이동수업 전후의 교실 환경을 바탕으로 구성되었으며, 참여자는 잠시 후 교실 내부에 입장하여 일상적인 수업 마무리 과정과 이동수업 준비 상황을 자유롭게 경험하게 됩니다.</p>
+    </div>
+    <div class="intro-footer">화면을 한 번 터치하면 시작합니다.</div>
+  </section>
+
+  <!-- ==================== 2. CLASSROOM SCREEN ==================== -->
+  <section id="gameScreen" class="hidden">
+    <div class="game-topbar">
+      <div class="game-title-row">
+        <div class="game-title">《여섯 번째 대멸종》 후속 활동 시뮬레이션</div>
+        <div id="missionPill" class="mission-pill hidden"></div>
+      </div>
+      <!-- Control Group subtle passive text strip -->
+      <div class="monitor-strip">오늘의 학급 에너지 지킴이: 1명 지정됨</div>
+    </div>
+
+    <div class="board-wrapper">
+      <!-- 4-second Blackboard Notice Overlay -->
+      <div id="blackboardNoticeOverlay" class="hidden">
+        <div class="notice-label">[칠판 공지]</div>
+        <div class="notice-main">[공지] 다음 이동수업 변경 안내: 수요일 4교시 · 308호 (준비물 지참)</div>
+        <div class="notice-bar-bg"><div id="noticeBarFill"></div></div>
+      </div>
+
+      <!-- Goodnotes Graph-Paper Classroom SVG -->
+      <svg id="classroomSvg" viewBox="0 0 800 900" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="graphGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#e5eef7" stroke-width="1.2" />
+          </pattern>
+          <pattern id="lockerLines" width="24" height="32" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 32" fill="none" stroke="#9e7a57" stroke-width="1" opacity="0.45" />
+          </pattern>
+          <filter id="tokShadow" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.25" />
+          </filter>
+        </defs>
+
+        <!-- Paper Background -->
+        <rect x="0" y="0" width="800" height="900" fill="#f8fafc" />
+        <rect x="0" y="0" width="800" height="900" fill="url(#graphGrid)" />
+
+        <!-- Ambient light-off dim overlay -->
+        <rect id="roomDimRect" x="0" y="0" width="800" height="900" fill="#0f172a" opacity="0" pointer-events="none" style="transition: opacity 0.3s ease;" />
+
+        <!-- Classroom Outer Frame -->
+        <rect x="4" y="4" width="792" height="892" rx="6" fill="none" stroke="#1e293b" stroke-width="3.5" />
+
+        <!-- 컴퓨터 (Top left) -->
+        <g class="spot" data-spot="computer">
+          <rect x="16" y="18" width="108" height="166" rx="8" fill="#fffdf7" stroke="#1e293b" stroke-width="3" />
+          <text x="70" y="106" text-anchor="middle" font-size="22" font-weight="700" fill="#1e293b">컴퓨터</text>
+        </g>
+
+        <!-- 칠판 (Top center) -->
+        <g class="spot" data-spot="board1">
+          <rect x="160" y="16" width="380" height="74" rx="8" fill="#7ab88f" stroke="#1e293b" stroke-width="3" />
+          <text x="350" y="61" text-anchor="middle" font-size="28" font-weight="800" fill="#1e293b">칠판</text>
+        </g>
+
+        <!-- 교탁 (Below 칠판) -->
+        <g class="spot" data-spot="podium">
+          <rect x="292" y="114" width="116" height="44" rx="8" fill="#e9d59c" stroke="#1e293b" stroke-width="3" />
+          <text x="350" y="143" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">교탁</text>
+        </g>
+
+        <!-- 냉난방기 (Flat plain light blue — NO glow/badge/arrow) -->
+        <g class="spot" data-spot="hvac">
+          <rect id="hvacRect" x="556" y="18" width="72" height="62" rx="8" fill="#dbeafe" stroke="#1e293b" stroke-width="2.8" />
+          <text x="592" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">냉난방기</text>
+        </g>
+
+        <!-- 전등 (Flat plain light pink — NO glow/badge/arrow) -->
+        <g class="spot" data-spot="light">
+          <rect id="lightRect" x="636" y="18" width="60" height="62" rx="8" fill="#fce7f3" stroke="#1e293b" stroke-width="2.8" />
+          <text x="666" y="45" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">전</text>
+          <text x="666" y="66" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">등</text>
+        </g>
+
+        <!-- 앞문 (Upper right wall) -->
+        <g class="spot" data-spot="frontDoor">
+          <rect x="712" y="18" width="72" height="202" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="3" />
+          <text x="748" y="104" text-anchor="middle" font-size="26" font-weight="800" fill="#1e293b">앞</text>
+          <text x="748" y="152" text-anchor="middle" font-size="26" font-weight="800" fill="#1e293b">문</text>
+        </g>
+
+        <!-- 교실 사물함 (Middle right wall) -->
+        <g class="spot" data-spot="locker">
+          <rect x="712" y="264" width="72" height="360" rx="8" fill="#c9a27e" stroke="#1e293b" stroke-width="3" />
+          <rect x="712" y="264" width="72" height="360" rx="8" fill="url(#lockerLines)" />
+          <text x="748" y="348" text-anchor="middle" font-size="24" font-weight="800" fill="#1e293b">교</text>
+          <text x="748" y="396" text-anchor="middle" font-size="24" font-weight="800" fill="#1e293b">실</text>
+          <text x="748" y="444" text-anchor="middle" font-size="24" font-weight="800" fill="#1e293b">사</text>
+          <text x="748" y="492" text-anchor="middle" font-size="24" font-weight="800" fill="#1e293b">물</text>
+          <text x="748" y="540" text-anchor="middle" font-size="24" font-weight="800" fill="#1e293b">함</text>
+        </g>
+
+        <!-- 뒷문 (Lower right wall) -->
+        <g class="spot" data-spot="backDoor">
+          <rect x="712" y="668" width="72" height="214" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="3" />
+          <text x="748" y="758" text-anchor="middle" font-size="26" font-weight="800" fill="#1e293b">뒷</text>
+          <text x="748" y="806" text-anchor="middle" font-size="26" font-weight="800" fill="#1e293b">문</text>
+        </g>
+
+        <!-- 4x4 Desks Grid (Injected by JS) -->
+        <g id="desksGroup"></g>
+
+        <!-- 개인악기 (Bottom left: drum + trumpet + magenta label) -->
+        <g class="spot" data-spot="instrument">
+          <rect x="26" y="668" width="268" height="202" fill="transparent" />
+          <!-- Drum -->
+          <g transform="translate(36, 686) scale(0.84)">
+            <path d="M 18 44 L 18 112 A 56 22 0 0 0 130 112 L 130 44 Z" fill="#f9c2cc" stroke="#1e293b" stroke-width="3.5" />
+            <path d="M 18 74 Q 74 96 130 74 L 130 90 Q 74 112 18 90 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+            <ellipse cx="74" cy="44" rx="56" ry="21" fill="#e2e8f0" stroke="#1e293b" stroke-width="3.5" />
+            <line x1="34" y1="70" x2="104" y2="18" stroke="#1e293b" stroke-width="10" stroke-linecap="round" />
+            <line x1="34" y1="70" x2="104" y2="18" stroke="#eab308" stroke-width="5.5" stroke-linecap="round" />
+            <line x1="112" y1="72" x2="44" y2="18" stroke="#1e293b" stroke-width="10" stroke-linecap="round" />
+            <line x1="112" y1="72" x2="44" y2="18" stroke="#f5d08a" stroke-width="5.5" stroke-linecap="round" />
+          </g>
+          <!-- Trumpet -->
+          <g transform="translate(154, 742) scale(0.82)">
+            <path d="M 10 28 L 95 28 L 135 4 L 135 54 L 95 32 L 10 32 Z" fill="#facc15" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+            <rect x="0" y="24" width="12" height="12" rx="2" fill="#fde047" stroke="#1e293b" stroke-width="2.5" />
+            <rect x="28" y="32" width="44" height="14" rx="7" fill="none" stroke="#1e293b" stroke-width="6" />
+            <rect x="28" y="32" width="44" height="14" rx="7" fill="none" stroke="#facc15" stroke-width="2.5" />
+            <line x1="40" y1="10" x2="40" y2="32" stroke="#1e293b" stroke-width="5" />
+            <line x1="52" y1="10" x2="52" y2="32" stroke="#1e293b" stroke-width="5" />
+            <line x1="64" y1="10" x2="64" y2="32" stroke="#1e293b" stroke-width="5" />
+            <circle cx="40" cy="8" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2" />
+            <circle cx="52" cy="8" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2" />
+            <circle cx="64" cy="8" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2" />
+            <ellipse cx="135" cy="29" rx="6" ry="23" fill="#eab308" stroke="#1e293b" stroke-width="2.5" />
+          </g>
+          <!-- Magenta curved arrow + label -->
+          <path d="M 118 818 Q 134 846 168 846" fill="none" stroke="#db2777" stroke-width="4" stroke-linecap="round" />
+          <polygon points="113,810 125,819 114,824" fill="#db2777" />
+          <text x="218" y="853" text-anchor="middle" font-size="22" font-weight="800" fill="#db2777">개인악기</text>
+        </g>
+
+        <!-- 칠판 2 (Bottom center-right) -->
+        <g class="spot" data-spot="board2">
+          <rect x="314" y="810" width="376" height="72" rx="8" fill="#7ab88f" stroke="#1e293b" stroke-width="3" />
+          <text x="502" y="855" text-anchor="middle" font-size="28" font-weight="800" fill="#1e293b">칠판 2</text>
+        </g>
+
+        <!-- Entities -->
+        <!-- Teacher NPC -->
+        <g id="teacherToken" transform="translate(350, 184)" filter="url(#tokShadow)">
+          <circle cx="0" cy="0" r="20" fill="#334155" stroke="#ffffff" stroke-width="3" />
+          <text x="0" y="5" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">선생님</text>
+        </g>
+
+        <!-- Friend 1 NPC -->
+        <g id="friendToken" class="spot" data-spot="friend1" transform="translate(350, 290)" filter="url(#tokShadow)" opacity="0">
+          <circle cx="0" cy="0" r="19" fill="#059669" stroke="#ffffff" stroke-width="3" />
+          <text x="0" y="5" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">친구1</text>
+          <g id="friendBubble" transform="translate(-48, -54)" opacity="0" pointer-events="none">
+            <rect x="0" y="0" width="96" height="28" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2" />
+            <polygon points="41,27 55,27 48,35" fill="#ffffff" stroke="#059669" stroke-width="1.8" />
+            <rect x="42" y="25" width="12" height="4" fill="#ffffff" />
+            <text x="48" y="18" text-anchor="middle" font-size="12" font-weight="800" fill="#065f46">얼른 와!</text>
+          </g>
+        </g>
+
+        <!-- Player Token (나) -->
+        <g id="playerToken" transform="translate(454, 344)" filter="url(#tokShadow)" pointer-events="none">
+          <circle cx="0" cy="0" r="20" fill="#2563eb" stroke="#ffffff" stroke-width="3" />
+          <text x="0" y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">나</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="game-hint">교실 안 원하는 장소를 터치하면 이동하고 선택지가 열립니다.</div>
+  </section>
+
+  <!-- ==================== 3. COMPLETION SCREEN ==================== -->
+  <section id="completeScreen" class="hidden">
+    <div class="card-center">
+      <div id="compSavePill" class="save-pill">✓ 실험 기록이 저장되었습니다.</div>
+      <h2 style="margin:6px 0 4px; font-size:22px; font-weight:800;">이동수업 출발 완료</h2>
+      <p style="margin:0; font-size:13.5px; color:#64748b;">시뮬레이션에 참여해 주셔서 감사합니다.</p>
+
+      <div class="summary-grid">
+        <div class="summary-item"><div class="k">설명 읽은 시간</div><div class="v" id="compIntroSec">-</div></div>
+        <div class="summary-item"><div class="k">퀴즈 점수</div><div class="v" id="compQuiz">-</div></div>
+        <div class="summary-item"><div class="k">준비물 여부</div><div class="v" id="compSupply">-</div></div>
+        <div class="summary-item"><div class="k">퇴실 시간</div><div class="v" id="compExitSec">-</div></div>
+        <div class="summary-item"><div class="k">전등 상태</div><div class="v" id="compLight">-</div></div>
+        <div class="summary-item"><div class="k">냉난방기 상태</div><div class="v" id="compHvac">-</div></div>
+      </div>
+
+      <button id="restartBtn" type="button" class="btn primary">처음부터 다시 하기</button>
+    </div>
+  </section>
+
+  <!-- ==================== 4. QUIZ MODAL ==================== -->
+  <div id="quizModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="npc-chip">
+          <span class="npc-dot" style="background:#334155;">샘</span>
+          <span>선생님</span>
+        </div>
+        <span id="quizBadge" class="mission-pill">1 / 5</span>
+      </div>
+      <p id="quizMsg" class="modal-msg"></p>
+      <div id="quizFeedback" class="feedback-box hidden"></div>
+      <div id="quizOptions" class="option-list"></div>
+      <button id="quizNextBtn" type="button" class="btn primary hidden" style="margin-top:10px;">다음</button>
+    </div>
+  </div>
+
+  <!-- ==================== 5. FRIEND DIALOGUE MODAL ==================== -->
+  <div id="friendModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="npc-chip">
+          <span class="npc-dot" style="background:#059669;">친구</span>
+          <span>친구1</span>
+        </div>
+      </div>
+      <p id="friendMsg" class="modal-msg"></p>
+      <div id="friendOptions" class="option-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. SPOT ACTION MODAL ==================== -->
+  <div id="spotModal" class="modal-backdrop bottom-on-mobile hidden">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="spotTitle" class="modal-title">장소</h3>
+        <button id="spotCloseBtn" type="button" class="close-btn">✕</button>
+      </div>
+      <div id="spotFeedback" class="feedback-box hidden"></div>
+      <div id="spotActions" class="option-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. NEUTRAL EXIT CONFIRM MODAL ==================== -->
+  <div id="exitModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="exitModalTitle" class="modal-title">교실 나가기</h3>
+        <button id="exitCloseBtn" type="button" class="close-btn">✕</button>
+      </div>
+      <p id="exitModalMsg" class="modal-msg">교실을 나가시겠습니까?</p>
+      <div class="option-list">
+        <button id="exitConfirmBtn" type="button" class="btn primary">나가기</button>
+        <button id="exitCancelBtn" type="button" class="btn center">교실에 남아 있기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. ADMIN PASSWORD MODAL ==================== -->
+  <div id="pwModal" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width:340px;">
+      <div class="modal-head">
+        <h3 class="modal-title">🔒 관리자 인증</h3>
+        <button id="pwCloseBtn" type="button" class="close-btn">✕</button>
+      </div>
+      <p style="font-size:12.5px; color:#64748b; margin:0 0 10px;">암호를 입력하면 실시간 실험 데이터를 확인할 수 있습니다.</p>
+      <input id="pwInput" type="password" inputmode="numeric" class="pw-input" placeholder="••••" maxlength="10" />
+      <div id="pwErr" class="err-text hidden" style="margin-bottom:10px;">암호가 일치하지 않습니다.</div>
+      <button id="pwSubmitBtn" type="button" class="btn primary">확인</button>
+    </div>
+  </div>
+
+  <!-- ==================== 9. ADMIN DASHBOARD MODAL ==================== -->
+  <div id="adminModal" class="modal-backdrop hidden">
+    <div class="admin-panel">
+      <div class="admin-header">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:16px;">📊 실험 관리자 대시보드</strong>
+          <span id="sheetStatusPill" class="status-pill">연동 대기</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button id="adminRefreshBtn" type="button" class="btn small">새로고침</button>
+          <button id="adminCloseBtn" type="button" class="btn small primary">닫기</button>
+        </div>
+      </div>
+
+      <div class="admin-body">
+        <div class="admin-toolbar">
+          <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:700; cursor:pointer;">
+            <input id="demoModeChk" type="checkbox" style="width:16px; height:16px;" />
+            <span>시연 모드: 시트 저장 끄기</span>
+          </label>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button id="sourceToggleBtn" type="button" class="btn small">보기: 구글 시트</button>
+            <button id="exportCsvBtn" type="button" class="btn small green">CSV 다운로드</button>
+            <button id="copySummaryBtn" type="button" class="btn small blue">통계 요약 복사</button>
+          </div>
+        </div>
+
+        <div id="adminErrorBox" class="err-text hidden"></div>
+
+        <!-- Side-by-Side Summary Cards -->
+        <div id="adminCards" class="ab-grid"></div>
+
+        <!-- Pure CSS Bar Charts -->
+        <div class="chart-card">
+          <div style="font-size:13.5px; font-weight:800; margin-bottom:12px;">A안 vs B안 비교 그래프</div>
+          <div id="adminCharts"></div>
+        </div>
+
+        <!-- Raw Log Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>저장시각</th>
+                <th>버전</th>
+                <th>설명(초)</th>
+                <th>퀴즈</th>
+                <th>과목</th>
+                <th>준비물</th>
+                <th>전등끔</th>
+                <th>냉난방끔</th>
+                <th>안끈수</th>
+                <th>모두끔</th>
+                <th>퇴실(초)</th>
+                <th>넛지노출</th>
+                <th>넛지수용</th>
+                <th>기타행동</th>
+                <th>기기</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== BACKEND CONFIG ====================
+      const GAS_URL = 'https://script.google.com/macros/s/AKfycbx10nBT2z-Np1hRyQwD9AXGPmq_bkmlIkjF1HFeT49fUSMIONFzYfORQLXNamZZZ6Uk/exec';
+      const ADMIN_PW = '0502';
+      const LOCAL_KEY = 'sim_local_backup_v2';
+      const VERSION = 'A';
+
+      // ==================== DATA ====================
+      const QUIZ_QUESTIONS = [
+        {
+          badge: '기억력 1/5',
+          question: '방금 칠판 공지에 적혀 있던 이동수업 교실 호수는?',
+          options: ['305호', '308호', '407호', '302호'],
+          answer: '308호'
+        },
+        {
+          badge: '상식 2/5',
+          question: '《여섯 번째 대멸종》에서 바닷속 석회질 생물(산호·조개 등)이 골격과 껍데기를 만들기 어렵게 만드는 직접적인 현상은?',
+          options: ['해양 산성화', '엘니뇨', '적조 현상', '조석 간만의 차'],
+          answer: '해양 산성화'
+        },
+        {
+          badge: '산수 3/5',
+          question: '17 × 6 - 14 = ?',
+          options: ['78', '84', '88', '92'],
+          answer: '88'
+        },
+        {
+          badge: '넌센스 4/5',
+          question: '세상에서 가장 지루한 중학교는?',
+          options: ['로딩중', '방학중', '수업중', '회의중'],
+          answer: '로딩중'
+        },
+        {
+          badge: '기억력 5/5',
+          question: '방금 공지에서 변경된 이동수업은 무슨 요일 몇 교시였나요?',
+          options: ['화요일 3교시', '수요일 4교시', '목요일 4교시', '수요일 5교시'],
+          answer: '수요일 4교시'
+        }
+      ];
+
+      const SUBJECT_MAP = {
+        '음악': {
+          item: '개인 악기',
+          spotName: '개인악기',
+          line: '다음 시간 음악이네! 교실 뒤쪽(개인악기) 가서 개인 악기 챙겨 와. 난 앞문에서 기다릴게.'
+        },
+        '미술': {
+          item: '지난시간 프린트',
+          spotName: '내책상',
+          line: '다음 시간 미술이네! 네 책상(내책상)에서 지난시간 프린트 챙겨 와. 난 앞문에서 기다릴게.'
+        },
+        '체육': {
+          item: '체육복',
+          spotName: '교실 사물함',
+          line: '다음 시간 체육이네! 옆에 교실 사물함에서 체육복 챙겨 와. 난 앞문에서 기다릴게.'
+        }
+      };
+
+      const FRIEND_REPLIES = [
+        { q: '몰라, 급식표 안 봤는데', r: '나도 안 봤어 ㅋㅋ 일단 이따 내려가면서 보자.' },
+        { q: '아마 고기 반찬일걸?', r: '오 제발 그랬으면 좋겠다!' },
+        { q: '나도 배고파 죽겠음', r: '인정 ㅋㅋ 얼른 이동수업 끝내고 밥 먹으러 가자.' }
+      ];
+
+      // 4x4 desks layout
+      const DESK_XS = [106, 250, 394, 538];
+      const DESK_YS = [208, 310, 412, 514];
+      const DESK_W = 120;
+      const DESK_H = 68;
+
+      const SPOT_COORDS = {
+        computer: { x: 70, y: 158 },
+        board1: { x: 350, y: 108 },
+        podium: { x: 350, y: 174 },
+        hvac: { x: 592, y: 98 },
+        light: { x: 666, y: 98 },
+        frontDoor: { x: 690, y: 128 },
+        locker: { x: 684, y: 444 },
+        backDoor: { x: 690, y: 775 },
+        instrument: { x: 186, y: 666 },
+        board2: { x: 502, y: 790 },
+        myDesk: { x: 454, y: 344 },
+        friend1: { x: 654, y: 146 }
+      };
+
+      // ==================== STATE ====================
+      const state = {
+        phase: 'intro',
+        demoMode: false,
+        introStartMs: performance.now(),
+        introReadSec: 0,
+        quizIndex: 0,
+        quizCorrect: 0,
+        exitStartMs: 0,
+        exitSec: 0,
+        subject: '음악',
+        supplyDone: false,
+        lightOff: false,
+        hvacOff: false,
+        extraActions: 0,
+        noticeTimer: null,
+        adminRows: [],
+        adminSource: 'sheet'
+      };
+
+      // ==================== HELPERS ====================
+      function $(id) { return document.getElementById(id); }
+
+      let toastTimer = null;
+      function toast(msg) {
+        const box = $('toastBox');
+        box.textContent = msg;
+        box.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => box.classList.add('hidden'), 2200);
+      }
+
+      function detectDevice() {
+        const ua = navigator.userAgent || '';
+        const isIPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        const isIPhone = /iPhone/.test(ua);
+        const isAndroid = /Android/.test(ua);
+        const browser = /Edg/.test(ua) ? 'Edge'
+          : /Chrome|CriOS/.test(ua) ? 'Chrome'
+          : /Safari/.test(ua) ? 'Safari'
+          : 'Browser';
+        if (isIPad) return 'iPad / ' + browser;
+        if (isIPhone) return 'iPhone / ' + browser;
+        if (isAndroid) return 'Android / ' + browser;
+        return 'PC / ' + browser;
+      }
+
+      function round1(num) {
+        return Math.round(num * 10) / 10;
+      }
+
+      function moveToken(id, x, y) {
+        $(id).setAttribute('transform', 'translate(' + x + ', ' + y + ')');
+      }
+
+      function formatKST(val) {
+        if (!val) return '-';
+        const d = new Date(val);
+        if (isNaN(d.getTime())) return String(val).slice(0, 16);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return yyyy + '-' + mm + '-' + dd + ' ' + hh + ':' + mi;
+      }
+
+      function isYes(v) {
+        return v === true || v === 'true' || v === 'O' || v === '성공';
+      }
+
+      function escapeHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ==================== RENDER 4x4 DESKS ====================
+      function renderDesks() {
+        const g = $('desksGroup');
+        g.innerHTML = '';
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const x = DESK_XS[c];
+            const y = DESK_YS[r];
+            const isMine = (r === 1 && c === 2);
+            const node = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            node.setAttribute('class', 'spot');
+            node.dataset.spot = isMine ? 'myDesk' : 'emptyDesk_' + r + '_' + c;
+            node.dataset.x = String(x + DESK_W / 2);
+            node.dataset.y = String(y + DESK_H / 2);
+
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.setAttribute('x', String(x));
+            rect.setAttribute('y', String(y));
+            rect.setAttribute('width', String(DESK_W));
+            rect.setAttribute('height', String(DESK_H));
+            rect.setAttribute('rx', '8');
+            rect.setAttribute('fill', isMine ? '#e6cf7e' : '#ffffff');
+            rect.setAttribute('stroke', '#1e293b');
+            rect.setAttribute('stroke-width', '3');
+            node.appendChild(rect);
+
+            if (isMine) {
+              const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+              txt.setAttribute('x', String(x + DESK_W / 2));
+              txt.setAttribute('y', String(y + 41));
+              txt.setAttribute('text-anchor', 'middle');
+              txt.setAttribute('font-size', '21');
+              txt.setAttribute('font-weight', '800');
+              txt.setAttribute('fill', '#1e293b');
+              txt.textContent = '내책상';
+              node.appendChild(txt);
+            }
+            g.appendChild(node);
+          }
+        }
+      }
+
+      // ==================== VISUAL SYNC (CONTROL GROUP: PLAIN) ====================
+      function syncRoomVisuals() {
+        $('roomDimRect').setAttribute('opacity', state.lightOff ? '0.2' : '0');
+        $('lightRect').setAttribute('fill', state.lightOff ? '#e2e8f0' : '#fce7f3');
+        $('hvacRect').setAttribute('fill', state.hvacOff ? '#e2e8f0' : '#dbeafe');
+      }
+
+      // ==================== RESET / FLOW ====================
+      function resetAll() {
+        if (state.noticeTimer) {
+          clearInterval(state.noticeTimer);
+          state.noticeTimer = null;
+        }
+        state.phase = 'intro';
+        state.introStartMs = performance.now();
+        state.introReadSec = 0;
+        state.quizIndex = 0;
+        state.quizCorrect = 0;
+        state.exitStartMs = 0;
+        state.exitSec = 0;
+        state.supplyDone = false;
+        state.lightOff = false;
+        state.hvacOff = false;
+        state.extraActions = 0;
+
+        $('introScreen').classList.remove('hidden');
+        $('gameScreen').classList.add('hidden');
+        $('completeScreen').classList.add('hidden');
+        $('quizModal').classList.add('hidden');
+        $('friendModal').classList.add('hidden');
+        $('spotModal').classList.add('hidden');
+        $('exitModal').classList.add('hidden');
+        $('blackboardNoticeOverlay').classList.add('hidden');
+
+        const pill = $('missionPill');
+        pill.classList.add('hidden');
+        pill.classList.remove('done');
+
+        $('teacherToken').setAttribute('opacity', '1');
+        moveToken('teacherToken', 350, 184);
+
+        $('friendToken').setAttribute('opacity', '0');
+        $('friendBubble').setAttribute('opacity', '0');
+        moveToken('friendToken', 350, 290);
+
+        moveToken('playerToken', 454, 344);
+        syncRoomVisuals();
+      }
+
+      function enterClassroom() {
+        if (state.phase !== 'intro') return;
+        state.introReadSec = round1((performance.now() - state.introStartMs) / 1000);
+        const subjects = ['음악', '미술', '체육'];
+        state.subject = subjects[Math.floor(Math.random() * subjects.length)];
+
+        $('introScreen').classList.add('hidden');
+        $('gameScreen').classList.remove('hidden');
+        startBlackboardNotice();
+      }
+
+      // Stage A: 4-second Blackboard Notice
+      function startBlackboardNotice() {
+        state.phase = 'notice';
+        $('blackboardNoticeOverlay').classList.remove('hidden');
+        $('noticeBarFill').style.width = '100%';
+
+        const total = 4000;
+        const start = performance.now();
+        state.noticeTimer = setInterval(() => {
+          const elapsed = performance.now() - start;
+          const pct = Math.max(0, 100 - (elapsed / total) * 100);
+          $('noticeBarFill').style.width = pct + '%';
+          if (elapsed >= total) {
+            clearInterval(state.noticeTimer);
+            state.noticeTimer = null;
+            $('blackboardNoticeOverlay').classList.add('hidden');
+            startQuiz();
+          }
+        }, 60);
+      }
+
+      // Stage B: Teacher 5-Question Quiz
+      function startQuiz() {
+        state.phase = 'quiz';
+        state.quizIndex = 0;
+        state.quizCorrect = 0;
+        renderQuiz();
+        $('quizModal').classList.remove('hidden');
+      }
+
+      function renderQuiz() {
+        const q = QUIZ_QUESTIONS[state.quizIndex];
+        $('quizBadge').textContent = q.badge;
+        $('quizMsg').textContent = q.question;
+        $('quizFeedback').classList.add('hidden');
+        $('quizNextBtn').classList.add('hidden');
+
+        const opts = $('quizOptions');
+        opts.innerHTML = '';
+        q.options.forEach((opt) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn';
+          b.textContent = opt;
+          b.addEventListener('click', () => onQuizAnswer(opt, q.answer));
+          opts.appendChild(b);
+        });
+      }
+
+      function onQuizAnswer(chosen, answer) {
+        const btns = $('quizOptions').querySelectorAll('button');
+        btns.forEach((b) => { b.disabled = true; });
+
+        const ok = chosen === answer;
+        if (ok) state.quizCorrect += 1;
+
+        const fb = $('quizFeedback');
+        fb.classList.remove('hidden', 'ok', 'no');
+        fb.classList.add(ok ? 'ok' : 'no');
+        fb.textContent = ok ? '정답입니다!' : '아쉽네요. 정답은 "' + answer + '"입니다.';
+
+        const nextBtn = $('quizNextBtn');
+        nextBtn.textContent = (state.quizIndex < QUIZ_QUESTIONS.length - 1) ? '다음 문제' : '확인';
+        nextBtn.classList.remove('hidden');
+        nextBtn.onclick = () => {
+          state.quizIndex += 1;
+          if (state.quizIndex < QUIZ_QUESTIONS.length) {
+            renderQuiz();
+          } else {
+            showTeacherDismissal();
+          }
+        };
+      }
+
+      function showTeacherDismissal() {
+        $('quizBadge').textContent = '종료';
+        $('quizMsg').textContent = '수업 끝! 다들 다음 이동수업 늦지 않게 준비해서 이동하세요.';
+        $('quizOptions').innerHTML = '';
+        $('quizFeedback').classList.add('hidden');
+
+        const nextBtn = $('quizNextBtn');
+        nextBtn.textContent = '알겠습니다';
+        nextBtn.classList.remove('hidden');
+        nextBtn.onclick = () => {
+          $('quizModal').classList.add('hidden');
+          // Teacher leaves via front door; exit timer starts right here!
+          state.exitStartMs = performance.now();
+          moveToken('teacherToken', 704, 118);
+          setTimeout(() => {
+            $('teacherToken').setAttribute('opacity', '0');
+            openFriendDialogue();
+          }, 340);
+        };
+      }
+
+      // Stage C: Friend 1 Casual Chat & Random Supply Mission
+      function openFriendDialogue() {
+        state.phase = 'friend';
+        $('friendToken').setAttribute('opacity', '1');
+        moveToken('friendToken', 350, 290);
+
+        $('friendMsg').textContent = '야, 오늘 급식 메뉴 뭔지 알아? 배고프다';
+        const opts = $('friendOptions');
+        opts.innerHTML = '';
+
+        FRIEND_REPLIES.forEach((item) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn';
+          b.textContent = item.q;
+          b.addEventListener('click', () => {
+            const info = SUBJECT_MAP[state.subject];
+            $('friendMsg').textContent = item.r + '\n\n' + info.line;
+            opts.innerHTML = '';
+            const okBtn = document.createElement('button');
+            okBtn.type = 'button';
+            okBtn.className = 'btn green';
+            okBtn.textContent = '오케이, 챙겨서 갈게!';
+            okBtn.addEventListener('click', () => {
+              $('friendModal').classList.add('hidden');
+              state.phase = 'roam';
+              const pill = $('missionPill');
+              pill.classList.remove('hidden');
+              pill.textContent = '다음 시간: ' + state.subject + ' → ' + info.item + ' 챙기기';
+              moveToken('friendToken', 666, 154);
+            });
+            opts.appendChild(okBtn);
+          });
+          opts.appendChild(b);
+        });
+
+        $('friendModal').classList.remove('hidden');
+      }
+
+      // ==================== STAGE D: CLASSROOM INTERACTIONS ====================
+      $('classroomSvg').addEventListener('click', (e) => {
+        if (state.phase !== 'roam') return;
+        const spotEl = e.target.closest('.spot');
+        if (!spotEl) return;
+
+        const key = spotEl.dataset.spot;
+        let tx = 454;
+        let ty = 344;
+        if (key.startsWith('emptyDesk_')) {
+          tx = Number(spotEl.dataset.x);
+          ty = Math.min(820, Number(spotEl.dataset.y) + 42);
+        } else if (SPOT_COORDS[key]) {
+          tx = SPOT_COORDS[key].x;
+          ty = SPOT_COORDS[key].y;
+        }
+
+        moveToken('playerToken', tx, ty);
+        setTimeout(() => openSpotMenu(key), 220);
+      });
+
+      function openSpotMenu(key) {
+        const title = $('spotTitle');
+        const fb = $('spotFeedback');
+        const list = $('spotActions');
+        fb.classList.add('hidden');
+        list.innerHTML = '';
+
+        const setFb = (text) => {
+          fb.textContent = text;
+          fb.classList.remove('hidden');
+        };
+
+        const addExtra = (label, msg) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn';
+          b.textContent = label;
+          b.addEventListener('click', () => {
+            state.extraActions += 1;
+            setFb(msg);
+          });
+          list.appendChild(b);
+        };
+
+        const addSupplyPickup = (label, itemName) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn green';
+          b.textContent = label;
+          b.addEventListener('click', () => {
+            state.supplyDone = true;
+            const pill = $('missionPill');
+            pill.classList.add('done');
+            pill.textContent = '✓ ' + itemName + ' 챙김 완료';
+            $('friendBubble').setAttribute('opacity', '1');
+            toast(itemName + ' 챙김 완료!');
+            setFb(itemName + '를 챙겼다. 앞문에서 친구1이 "얼른 와!"라며 기다리고 있다.');
+            openSpotMenu(key);
+          });
+          list.appendChild(b);
+        };
+
+        if (key === 'board1') {
+          title.textContent = '칠판';
+          addExtra('칠판 지우기', '칠판 지우개로 분필 자국을 깨끗이 지웠다.');
+          addExtra('분필 정리하기', '색깔별로 분필을 가지런히 정리했다.');
+          addExtra('오늘 날짜 확인하기', '오늘은 목요일이다.');
+          addExtra('공지 다시 보기', '[공지] 다음 이동수업 변경 안내: 수요일 4교시 · 308호 (준비물 지참)');
+        } else if (key === 'board2') {
+          title.textContent = '칠판 2';
+          addExtra('뒷칠판 낙서 구경하기', '귀여운 고양이와 만화 캐릭터 낙서가 그려져 있다.');
+          addExtra('주번표 확인하기', '이번 주 청소 당번 이름을 확인했다.');
+          addExtra('안내문 읽기', '교내 동아리 발표회 일정 안내문이 붙어 있다.');
+        } else if (key === 'podium') {
+          title.textContent = '교탁';
+          addExtra('출석부 슬쩍 보기', '남의 출석부는 보지 않는 게 좋을 것 같다.');
+          addExtra('분필통 정돈하기', '굴러다니던 분필을 통 안에 넣어 두었다.');
+          addExtra('남은 유인물 살펴보기', '지난 시간에 나눠 준 연습 문제 유인물이 몇 장 남아 있다.');
+        } else if (key === 'computer') {
+          title.textContent = '컴퓨터';
+          addExtra('화면 잠그기', '모니터 화면이 잠금 상태로 전환되었다.');
+          addExtra('바탕화면 시계 보기', '곧 다음 교시 예비종이 울릴 시간이다.');
+          addExtra('USB 꽂혀 있는지 확인하기', '연결된 USB는 없다.');
+        } else if (key === 'myDesk') {
+          title.textContent = '내책상';
+          if (state.subject === '미술' && !state.supplyDone) {
+            addSupplyPickup('지난시간 프린트 챙기기', '지난시간 프린트');
+          }
+          addExtra('필통 정리하기', '볼펜과 형광펜을 필통에 깔끔하게 넣었다.');
+          addExtra('교과서 가방에 넣기', '수업에 쓴 교과서를 가방에 잘 넣었다.');
+          addExtra('책상 속 쓰레기 챙기기', '구겨진 메모지와 지우개 가루를 치웠다.');
+        } else if (key.startsWith('emptyDesk_')) {
+          title.textContent = '빈 책상';
+          addExtra('바닥의 지우개 줍기', '떨어진 지우개를 책상 위에 올려 두었다.');
+          addExtra('의자 안으로 넣기', '튀어나온 의자를 깔끔하게 밀어 넣었다.');
+          addExtra('복도/창밖 구경하기', '창밖으로 맑은 하늘과 운동장이 보인다.');
+        } else if (key === 'locker') {
+          title.textContent = '교실 사물함';
+          if (state.subject === '체육' && !state.supplyDone) {
+            addSupplyPickup('체육복 챙기기', '체육복');
+          }
+          addExtra('내 사물함 정리하기', '기울어진 문제집들을 반듯하게 세웠다.');
+          addExtra('우산 챙겨뒀는지 확인하기', '접이식 우산이 안쪽에 잘 들어 있다.');
+          addExtra('열린 사물함 문 닫기', '살짝 열려 있던 옆 칸 사물함 문을 닫았다.');
+        } else if (key === 'instrument') {
+          title.textContent = '개인악기';
+          if (state.subject === '음악' && !state.supplyDone) {
+            addSupplyPickup('개인 악기 챙기기', '개인 악기');
+          }
+          addExtra('트럼펫 먼지 닦기', '부드러운 천으로 먼지를 닦았다.');
+          addExtra('드럼스틱 정돈하기', '드럼스틱 두 개를 나란히 올려 두었다.');
+        } else if (key === 'friend1') {
+          title.textContent = '친구1';
+          if (state.supplyDone) setFb('"얼른 와!"');
+          addExtra('잡담하기', '"오늘 수업 진짜 빨리 끝난 것 같지 않아?"');
+          addExtra('다음 시간 일정 다시 묻기', '"다음 시간 ' + state.subject + '이야! 준비물은 ' + SUBJECT_MAP[state.subject].item + '."');
+          addExtra('매점 얘기하기', '"쉬는 시간에 매점 갈 시간은 좀 애매할 듯?"');
+        } else if (key === 'hvac') {
+          title.textContent = '냉난방기';
+          setFb('현재 상태: ' + (state.hvacOff ? 'OFF (꺼짐)' : 'ON (켜짐)'));
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn center';
+          b.textContent = state.hvacOff ? '냉난방기 켜기' : '냉난방기 끄기';
+          b.addEventListener('click', () => {
+            state.hvacOff = !state.hvacOff;
+            syncRoomVisuals();
+            toast(state.hvacOff ? '냉난방기를 껐습니다.' : '냉난방기를 켰습니다.');
+            openSpotMenu('hvac');
+          });
+          list.appendChild(b);
+        } else if (key === 'light') {
+          title.textContent = '전등';
+          setFb('현재 상태: ' + (state.lightOff ? 'OFF (꺼짐)' : 'ON (켜짐)'));
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn center';
+          b.textContent = state.lightOff ? '전등 켜기' : '전등 끄기';
+          b.addEventListener('click', () => {
+            state.lightOff = !state.lightOff;
+            syncRoomVisuals();
+            toast(state.lightOff ? '전등을 껐습니다.' : '전등을 켰습니다.');
+            openSpotMenu('light');
+          });
+          list.appendChild(b);
+        } else if (key === 'frontDoor' || key === 'backDoor') {
+          openExitConfirm();
+          return;
+        }
+
+        $('spotModal').classList.remove('hidden');
+      }
+
+      // Neutral exit confirmation (NO lights/HVAC reminder!)
+      function openExitConfirm() {
+        if (!state.supplyDone) {
+          const info = SUBJECT_MAP[state.subject];
+          $('exitModalTitle').textContent = '준비물 확인';
+          $('exitModalMsg').textContent = '아직 ' + info.item + '를 챙기지 않았습니다.\n먼저 챙기고 갈까요, 아니면 그냥 나갈까요?';
+          $('exitConfirmBtn').textContent = '그냥 나가기';
+          $('exitCancelBtn').textContent = '먼저 챙기러 가기';
+        } else {
+          $('exitModalTitle').textContent = '교실 나가기';
+          $('exitModalMsg').textContent = '교실을 나가시겠습니까?';
+          $('exitConfirmBtn').textContent = '나가기';
+          $('exitCancelBtn').textContent = '교실에 남아 있기';
+        }
+        $('exitModal').classList.remove('hidden');
+      }
+
+      // ==================== STAGE E: SUBMIT & COMPLETE ====================
+      async function finishExperiment() {
+        $('exitModal').classList.add('hidden');
+        state.phase = 'complete';
+        state.exitSec = round1((performance.now() - state.exitStartMs) / 1000);
+
+        const missedCount = (state.lightOff ? 0 : 1) + (state.hvacOff ? 0 : 1);
+        const payload = {
+          version: VERSION,
+          introReadSec: state.introReadSec,
+          quizCorrect: state.quizCorrect,
+          quizTotal: 5,
+          subject: state.subject,
+          supplyDone: state.supplyDone,
+          lightOff: state.lightOff,
+          hvacOff: state.hvacOff,
+          missedCount,
+          exitSec: state.exitSec,
+          nudgeShown: false,
+          nudgeAccepted: false,
+          extraActions: state.extraActions,
+          device: detectDevice()
+        };
+
+        // Render participant summary
+        $('compIntroSec').textContent = state.introReadSec + '초';
+        $('compQuiz').textContent = state.quizCorrect + ' / 5';
+        $('compSupply').textContent = state.supplyDone ? ('완료 (' + state.subject + ')') : ('미완료 (' + state.subject + ')');
+        $('compExitSec').textContent = state.exitSec + '초';
+        $('compLight').textContent = state.lightOff ? '꺼짐 (OFF)' : '켜짐 (ON)';
+        $('compHvac').textContent = state.hvacOff ? '꺼짐 (OFF)' : '켜짐 (ON)';
+
+        const pill = $('compSavePill');
+        if (state.demoMode) {
+          pill.className = 'save-pill warn';
+          pill.textContent = '시연 모드 — 서버에 저장되지 않았습니다.';
+        } else {
+          // Local device backup
+          try {
+            const arr = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+            arr.push(Object.assign({ savedAt: new Date().toISOString() }, payload));
+            localStorage.setItem(LOCAL_KEY, JSON.stringify(arr));
+          } catch (err) {
+            // ignore quota errors
+          }
+
+          // Single POST to Google Apps Script (text/plain to skip CORS preflight)
+          try {
+            await fetch(GAS_URL, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(payload),
+              keepalive: true
+            });
+            pill.className = 'save-pill';
+            pill.textContent = '✓ 실험 기록이 저장되었습니다.';
+          } catch (err) {
+            pill.className = 'save-pill warn';
+            pill.textContent = '네트워크 오류로 기기에만 임시 백업되었습니다.';
+          }
+        }
+
+        $('gameScreen').classList.add('hidden');
+        $('completeScreen').classList.remove('hidden');
+      }
+
+      // ==================== ADMIN DASHBOARD (0502) ====================
+      function parseSheetRows(rows) {
+        if (!Array.isArray(rows) || rows.length === 0) return [];
+        const start = (rows[0] && String(rows[0][0]) === '저장시각') ? 1 : 0;
+        const out = [];
+        for (let i = start; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || r.length === 0 || (r[0] === '' && r[1] === '')) continue;
+          out.push({
+            savedAt: r[0],
+            version: String(r[1] || '').trim().toUpperCase(),
+            introReadSec: Number(r[2]) || 0,
+            quizCorrect: Number(r[3]) || 0,
+            quizTotal: Number(r[4]) || 5,
+            subject: String(r[5] || ''),
+            supplyDone: isYes(r[6]),
+            lightOff: isYes(r[7]),
+            hvacOff: isYes(r[8]),
+            missedCount: Number(r[9]) || 0,
+            bothOff: isYes(r[10]) || (isYes(r[7]) && isYes(r[8])),
+            exitSec: Number(r[11]) || 0,
+            nudgeShown: isYes(r[12]),
+            nudgeAccepted: isYes(r[13]),
+            extraActions: Number(r[14]) || 0,
+            device: String(r[15] || '')
+          });
+        }
+        return out.reverse(); // newest first
+      }
+
+      function readLocalAsRows() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+          return raw.map((d) => ({
+            savedAt: d.savedAt || '',
+            version: d.version || 'A',
+            introReadSec: Number(d.introReadSec) || 0,
+            quizCorrect: Number(d.quizCorrect) || 0,
+            quizTotal: Number(d.quizTotal) || 5,
+            subject: d.subject || '',
+            supplyDone: Boolean(d.supplyDone),
+            lightOff: Boolean(d.lightOff),
+            hvacOff: Boolean(d.hvacOff),
+            missedCount: Number(d.missedCount) || 0,
+            bothOff: Boolean(d.lightOff && d.hvacOff),
+            exitSec: Number(d.exitSec) || 0,
+            nudgeShown: Boolean(d.nudgeShown),
+            nudgeAccepted: Boolean(d.nudgeAccepted),
+            extraActions: Number(d.extraActions) || 0,
+            device: d.device || ''
+          })).reverse();
+        } catch {
+          return [];
+        }
+      }
+
+      function calcStats(list) {
+        const n = list.length;
+        if (!n) return { n: 0, rate: 0, avgMiss: 0, avgExit: 0, avgIntro: 0 };
+        const both = list.filter((x) => x.bothOff).length;
+        const avg = (fn) => round1(list.reduce((s, x) => s + fn(x), 0) / n);
+        return {
+          n,
+          rate: Math.round((both / n) * 100),
+          avgMiss: Math.round((list.reduce((s, x) => s + x.missedCount, 0) / n) * 100) / 100,
+          avgExit: avg((x) => x.exitSec),
+          avgIntro: avg((x) => x.introReadSec)
+        };
+      }
+
+      function renderAdmin(rows) {
+        state.adminRows = rows;
+        const arrA = rows.filter((x) => x.version === 'A');
+        const arrB = rows.filter((x) => x.version === 'B');
+        const sA = calcStats(arrA);
+        const sB = calcStats(arrB);
+
+        const cardHtml = (title, cls, s) =>
+          '<div class="stat-card ' + cls + '">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+              '<strong style="font-size:14px;">' + title + '</strong>' +
+              '<span style="font-size:13px; font-weight:800;">' + s.n + '명</span>' +
+            '</div>' +
+            '<div class="stat-mini-grid">' +
+              '<div class="stat-box"><div class="lbl">둘 다 끔 성공률</div><div class="val">' + s.rate + '%</div></div>' +
+              '<div class="stat-box"><div class="lbl">평균 안 끈 수</div><div class="val">' + s.avgMiss + '개</div></div>' +
+              '<div class="stat-box"><div class="lbl">평균 퇴실 시간</div><div class="val">' + s.avgExit + '초</div></div>' +
+              '<div class="stat-box"><div class="lbl">평균 설명 열람</div><div class="val">' + s.avgIntro + '초</div></div>' +
+            '</div>' +
+          '</div>';
+
+        $('adminCards').innerHTML =
+          cardHtml('A안 (통제군)', '', sA) +
+          cardHtml('B안 (실험군)', 'b', sB);
+
+        const maxExit = Math.max(10, sA.avgExit, sB.avgExit);
+        const barBlock = (label, vA, vB, unit, max) =>
+          '<div class="bar-group">' +
+            '<div class="bar-label">' + label + '</div>' +
+            '<div class="bar-row"><span>A안</span><div class="bar-track"><div class="bar-fill-a" style="width:' + Math.min(100, (vA / max) * 100) + '%"></div></div><strong style="text-align:right;">' + vA + unit + '</strong></div>' +
+            '<div class="bar-row"><span style="color:#2563eb; font-weight:700;">B안</span><div class="bar-track"><div class="bar-fill-b" style="width:' + Math.min(100, (vB / max) * 100) + '%"></div></div><strong style="text-align:right; color:#2563eb;">' + vB + unit + '</strong></div>' +
+          '</div>';
+
+        $('adminCharts').innerHTML =
+          barBlock('둘 다 끔 성공률 (%)', sA.rate, sB.rate, '%', 100) +
+          barBlock('평균 안 끈 기기 수 (개)', sA.avgMiss, sB.avgMiss, '개', 2) +
+          barBlock('평균 퇴실 소요 시간 (초)', sA.avgExit, sB.avgExit, '초', maxExit);
+
+        const tbody = $('adminTableBody');
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="15" style="text-align:center; padding:24px; color:#94a3b8;">아직 저장된 기록이 없습니다.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map((r) =>
+          '<tr>' +
+            '<td>' + escapeHtml(formatKST(r.savedAt)) + '</td>' +
+            '<td><strong>' + escapeHtml(r.version) + '</strong></td>' +
+            '<td>' + r.introReadSec + '</td>' +
+            '<td>' + r.quizCorrect + '/' + r.quizTotal + '</td>' +
+            '<td>' + escapeHtml(r.subject) + '</td>' +
+            '<td>' + (r.supplyDone ? 'O' : 'X') + '</td>' +
+            '<td style="color:' + (r.lightOff ? '#16a34a' : '#dc2626') + '; font-weight:700;">' + (r.lightOff ? 'O' : 'X') + '</td>' +
+            '<td style="color:' + (r.hvacOff ? '#16a34a' : '#dc2626') + '; font-weight:700;">' + (r.hvacOff ? 'O' : 'X') + '</td>' +
+            '<td>' + r.missedCount + '</td>' +
+            '<td>' + (r.bothOff ? '성공' : '실패') + '</td>' +
+            '<td>' + r.exitSec + '</td>' +
+            '<td>' + (r.nudgeShown ? 'O' : 'X') + '</td>' +
+            '<td>' + (r.nudgeAccepted ? 'O' : 'X') + '</td>' +
+            '<td>' + r.extraActions + '</td>' +
+            '<td>' + escapeHtml(r.device) + '</td>' +
+          '</tr>'
+        ).join('');
+      }
+
+      async function loadAdminData() {
+        const pill = $('sheetStatusPill');
+        const errBox = $('adminErrorBox');
+        errBox.classList.add('hidden');
+
+        if (state.adminSource === 'local') {
+          const localRows = readLocalAsRows();
+          pill.className = 'status-pill';
+          pill.textContent = '이 기기 백업 (' + localRows.length + '건)';
+          renderAdmin(localRows);
+          return;
+        }
+
+        pill.className = 'status-pill';
+        pill.textContent = '구글 시트 불러오는 중...';
+
+        try {
+          const res = await fetch(GAS_URL + '?pw=' + encodeURIComponent(ADMIN_PW) + '&t=' + Date.now(), {
+            redirect: 'follow'
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            throw new Error('응답 오류');
+          }
+          const parsed = parseSheetRows(data.rows);
+          pill.className = 'status-pill';
+          pill.textContent = '구글 시트 실시간 연동됨 (' + parsed.length + '건)';
+          renderAdmin(parsed);
+        } catch (err) {
+          pill.className = 'status-pill err';
+          pill.textContent = '구글 시트 연결 실패';
+          errBox.classList.remove('hidden');
+          errBox.textContent = '구글 시트에서 데이터를 가져오지 못했습니다. 인터넷 연결을 확인하거나 Apps Script 배포 권한이 "모든 사용자"로 되어 있는지 확인해 주세요. (오른쪽 "보기: 구글 시트" 버튼으로 이 기기 백업을 볼 수 있습니다.)';
+          renderAdmin(readLocalAsRows());
+        }
+      }
+
+      // ==================== EVENT BINDINGS ====================
+      $('introScreen').addEventListener('click', enterClassroom);
+      $('introScreen').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') enterClassroom();
+      });
+
+      $('spotCloseBtn').addEventListener('click', () => $('spotModal').classList.add('hidden'));
+      $('spotModal').addEventListener('click', (e) => {
+        if (e.target === $('spotModal')) $('spotModal').classList.add('hidden');
+      });
+
+      $('exitCloseBtn').addEventListener('click', () => $('exitModal').classList.add('hidden'));
+      $('exitCancelBtn').addEventListener('click', () => $('exitModal').classList.add('hidden'));
+      $('exitConfirmBtn').addEventListener('click', finishExperiment);
+      $('restartBtn').addEventListener('click', resetAll);
+
+      // Admin Auth
+      $('adminTriggerBtn').addEventListener('click', () => {
+        $('pwInput').value = '';
+        $('pwErr').classList.add('hidden');
+        $('pwModal').classList.remove('hidden');
+        setTimeout(() => $('pwInput').focus(), 60);
+      });
+      $('pwCloseBtn').addEventListener('click', () => $('pwModal').classList.add('hidden'));
+
+      function submitPw() {
+        if ($('pwInput').value.trim() === ADMIN_PW) {
+          $('pwModal').classList.add('hidden');
+          $('adminModal').classList.remove('hidden');
+          loadAdminData();
+        } else {
+          $('pwErr').classList.remove('hidden');
+        }
+      }
+      $('pwSubmitBtn').addEventListener('click', submitPw);
+      $('pwInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitPw();
+      });
+
+      $('adminCloseBtn').addEventListener('click', () => $('adminModal').classList.add('hidden'));
+      $('adminRefreshBtn').addEventListener('click', loadAdminData);
+
+      $('demoModeChk').addEventListener('change', (e) => {
+        state.demoMode = e.target.checked;
+        $('demoDotBadge').classList.toggle('hidden', !state.demoMode);
+      });
+
+      $('sourceToggleBtn').addEventListener('click', () => {
+        state.adminSource = state.adminSource === 'sheet' ? 'local' : 'sheet';
+        $('sourceToggleBtn').textContent = state.adminSource === 'sheet' ? '보기: 구글 시트' : '보기: 이 기기 백업';
+        loadAdminData();
+      });
+
+      // CSV Download (UTF-8 BOM)
+      $('exportCsvBtn').addEventListener('click', () => {
+        const headers = ['저장시각','버전','설명읽은시간(초)','퀴즈정답수','퀴즈총문항','배정과목','준비물완료','전등끔','냉난방기끔','안끈개수','둘다끔성공','퇴실소요시간(초)','넛지노출','넛지수용','기타행동횟수','기기정보'];
+        const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const lines = state.adminRows.map((r) => [
+          formatKST(r.savedAt), r.version, r.introReadSec, r.quizCorrect, r.quizTotal, r.subject,
+          r.supplyDone ? 'O' : 'X', r.lightOff ? 'O' : 'X', r.hvacOff ? 'O' : 'X', r.missedCount,
+          r.bothOff ? '성공' : '실패', r.exitSec, r.nudgeShown ? 'O' : 'X', r.nudgeAccepted ? 'O' : 'X',
+          r.extraActions, r.device
+        ].map(esc).join(','));
+        const csv = '\uFEFF' + [headers.join(','), ...lines].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '여섯번째대멸종_실험데이터_' + new Date().toISOString().slice(0, 10) + '.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('CSV 파일을 다운로드했습니다.');
+      });
+
+      // Copy Summary
+      $('copySummaryBtn').addEventListener('click', () => {
+        const sA = calcStats(state.adminRows.filter((x) => x.version === 'A'));
+        const sB = calcStats(state.adminRows.filter((x) => x.version === 'B'));
+        const text =
+          '[《여섯 번째 대멸종》 후속 활동 시뮬레이션 결과 요약]\n' +
+          'A안(통제군, n=' + sA.n + '): 둘 다 끔 ' + sA.rate + '% | 평균 안 끈 수 ' + sA.avgMiss + '개 | 평균 퇴실 ' + sA.avgExit + '초 | 평균 설명 ' + sA.avgIntro + '초\n' +
+          'B안(실험군, n=' + sB.n + '): 둘 다 끔 ' + sB.rate + '% | 평균 안 끈 수 ' + sB.avgMiss + '개 | 평균 퇴실 ' + sB.avgExit + '초 | 평균 설명 ' + sB.avgIntro + '초';
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast('통계 요약이 복사되었습니다.');
+      });
+
+      // Init
+      renderDesks();
+      resetAll();
+    })();
+  </script>
+</body>
+</html>
