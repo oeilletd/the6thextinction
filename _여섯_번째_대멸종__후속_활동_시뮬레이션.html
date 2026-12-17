@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>《여섯 번째 대멸종》 후속 활동 시뮬레이션</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Gaegu (손글씨 느낌) & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #eef2f6;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .font-hand {
+      font-family: 'Gaegu', 'Noto Sans KR', cursive, sans-serif;
+    }
+
+    /* 의도적으로 단조롭고 빽빽한 무강조 장문 줄글 */
+    .dense-wall-text {
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #4b5563;
+      font-weight: 400;
+      text-align: justify;
+      word-break: break-all;
+      letter-spacing: -0.015em;
+    }
+    @media (min-width: 640px) {
+      .dense-wall-text {
+        font-size: 13px;
+        line-height: 1.55;
+      }
+    }
+
+    /* 초대형 칠판 황금빛 펄스 테두리 */
+    @keyframes boardGoldPulse {
+      0%, 100% {
+        stroke: #facc15;
+        stroke-width: 5;
+        filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.55));
+      }
+      50% {
+        stroke: #fef08a;
+        stroke-width: 8;
+        filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.9));
+      }
+    }
+    .board-gold-pulse {
+      animation: boardGoldPulse 1.5s ease-in-out infinite;
+    }
+
+    /* 4초 기억력 단서 종료 직후 칠판 92% 문구 팝 등장 */
+    @keyframes boardTextPop {
+      0% { transform: scale(0.84); opacity: 0; }
+      60% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .board-pop-in {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: boardTextPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 냉난방기·전등 ON 시 강렬한 빨간-주황 펄스 글로우 */
+    @keyframes deviceAlertPulse {
+      0%, 100% {
+        stroke: #ef4444;
+        stroke-width: 4.5;
+        filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.7));
+      }
+      50% {
+        stroke: #f97316;
+        stroke-width: 8.5;
+        filter: drop-shadow(0 0 16px rgba(249, 115, 22, 0.95));
+      }
+    }
+    .device-alert-pulse {
+      animation: deviceAlertPulse 1.05s ease-in-out infinite;
+    }
+
+    /* 내책상 → 냉난방기 움직이는 노란 대시 애니메이션 */
+    @keyframes arrowDashFlow {
+      from {
+        stroke-dashoffset: 38;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+    .arrow-dash-anim {
+      animation: arrowDashFlow 0.75s linear infinite;
+    }
+
+    /* 화살촉 펄스 확대/축소 */
+    @keyframes arrowHeadPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+    .arrow-head-pulse {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: arrowHeadPulse 0.9s ease-in-out infinite;
+    }
+
+    /* 짧은 가로 화살표 (냉난방기 → 전등) */
+    @keyframes tinyArrowBounce {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(4px); }
+    }
+    .tiny-arrow-bounce {
+      animation: tinyArrowBounce 0.85s ease-in-out infinite;
+    }
+
+    .map-spot {
+      cursor: pointer;
+      transition: filter 0.14s ease;
+    }
+    .map-spot:hover {
+      filter: brightness(0.96);
+    }
+    .map-spot:active {
+      filter: brightness(0.89);
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal-pop {
+      animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 우측 상단 작은 관리자 버튼 (항상 노출) -->
+  <button
+    id="btn-admin-open"
+    type="button"
+    class="fixed top-2.5 right-2.5 z-50 px-2.5 py-1.5 rounded-lg bg-white/95 hover:bg-white border border-slate-300 shadow-sm text-[11px] font-bold text-slate-700 hover:text-slate-900 flex items-center gap-1 transition cursor-pointer"
+    aria-label="관리자 데이터 열기"
+  >
+    <span>🔒</span>
+    <span>관리자</span>
+  </button>
+
+  <!-- 발표 시연 모드 표시 배지 -->
+  <div
+    id="demo-badge"
+    class="hidden fixed top-2.5 left-2.5 z-50 px-3 py-1 rounded-full bg-amber-500 text-white text-[11px] font-extrabold shadow-md"
+  >
+    시연 모드 (서버 저장 꺼짐)
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div
+    id="toast"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900/90 text-white text-xs sm:text-sm font-semibold shadow-lg pointer-events-none whitespace-nowrap"
+  ></div>
+
+  <!-- ==================== 1. 장문 무강조 설명 화면 ==================== -->
+  <section
+    id="screen-intro"
+    class="min-h-screen w-full bg-[#f8f9fa] flex flex-col justify-between px-4 sm:px-8 pt-12 pb-6 cursor-pointer select-none"
+    role="button"
+    tabindex="0"
+    aria-label="화면 아무 곳이나 터치하면 시작합니다."
+  >
+    <div class="max-w-4xl mx-auto w-full bg-white border border-gray-200 p-5 sm:p-8">
+      <p class="dense-wall-text">
+        본 활동은 엘리자베스 콜버트의 저서 여섯 번째 대멸종을 읽고 난 뒤 일상생활 속에서 학생들이 환경을 지키기 위해 실제로 어떻게 행동하는지에 대해 탐구하려는 목적을 가지고 제작된 후속 활동 시뮬레이션입니다. 이 시뮬레이션에서 다루는 교실 내 전등 끄기와 냉난방기 끄기 행동은 단순한 생활 수칙이나 개인의 습관 차원을 넘어 현대 사회의 전력 생산 구조와 지구 생태계 전반의 변화가 어떻게 긴밀하게 맞물려 있는지를 이해하는 출발점에 해당합니다. 현재 우리나라를 비롯한 전 세계의 상당수 전력 생산 시스템은 여전히 석탄과 액화천연가스 등 화석연료의 연소에 의존하고 있으며, 학교 건물과 각 교실에서 소비되는 조명 전력 및 냉난방 전력 역시 이러한 중앙 집중식 발전소에서 생산되어 송전망을 거쳐 공급됩니다. 따라서 수업이 종료되고 교실이 비어 있는 시간 동안 전등이나 냉난방기가 켜진 채로 방치되면 그 시간만큼 불필요한 전력 부하가 발전소에 누적되고, 발전소는 해당 수요를 맞추기 위해 추가적인 화석연료를 연소시켜 대기 중으로 이산화탄소와 메테인 및 아산화질소와 같은 온실가스를 지속적으로 배출하게 됩니다. 대기 중에 축적된 이산화탄소는 지표면에서 우주로 방출되는 적외선 복사에너지를 흡수하고 다시 지표 방향으로 재방출함으로써 지구의 복사평형을 교란하고 온실효과를 심화시키며, 그 결과 지구 평균 기온이 상승하는 지구온난화 현상이 가속화됩니다. 이와 동시에 대기 중 이산화탄소의 약 삼분의 일가량은 해양 표면으로 용해되어 물 분자와 반응하면서 탄산을 생성하고 수소 이온 농도를 증가시켜 바닷물의 수소이온농도지수를 낮추는 해양 산성화를 유발하는데, 이러한 해양 산성화와 해수면 수온 상승은 탄산칼슘 골격을 형성해야 하는 조초산호와 각종 패류 및 플랑크톤의 석회화 작용을 저해하여 산호초 백화 현상과 군락 붕괴로 이어지게 됩니다. 전 세계 해양 생물종의 상당수가 산호초를 서식지와 산란지 및 먹이망의 기반으로 삼고 있기 때문에 해양 기반 생태계의 붕괴는 곧바로 연쇄적인 생물다양성 감소로 확산되며, 육상 생태계 역시 기온 상승과 강수 패턴의 변화, 극단적 기상 현상의 빈도 증가로 인해 기존 서식지가 파편화되거나 소멸되는 심각한 압력을 받게 됩니다. 과거 지질시대에 발생했던 다섯 차례의 대멸종이 수십만 년에서 수백만 년에 걸친 자연적 기후 변동이나 소행성 충돌 및 대규모 화산 폭발과 같은 외부 요인으로 인해 진행되었던 것과 달리, 현재 진행 중인 여섯 번째 대멸종은 인간이라는 단일 생물종의 산업 활동과 에너지 소비로 인해 환경 변화 속도가 생물이 자연선택과 유전적 변이를 통해 적응할 수 있는 진화 속도를 훨씬 앞지른다는 점에서 근본적인 차이를 지닙니다. 특히 학교와 같은 공공 다중이용시설에서 냉난방기가 차지하는 전력 소비 비중은 계절에 따라 전체 건물 에너지 사용량의 절반 이상에 달할 수 있으며, 사용하지 않는 조명 기구에서 발생하는 전력 소모와 대기전력 또한 한 학급 단위에서는 사소해 보일 수 있으나 전체 학교와 지역사회 및 국가 단위로 누적될 경우 막대한 규모의 탄소 배출량 증가로 직결됩니다. 개인이 교실을 나서기 전 전등 스위치를 내리고 냉난방기 가동을 중단하는 행동은 비록 한 번의 실천으로 지구 전체의 기온 상승을 즉각 멈출 수는 없지만, 반복되는 일상 속의 작은 에너지 절감 행동이 집단적으로 축적될 때 발전소의 첨두 부하를 완화하고 온실가스 누적 배출량을 줄이며 궁극적으로 서식지 파괴 속도와 생물다양성 손실 압력을 늦추는 데 실질적으로 기여하게 됩니다. 본 시뮬레이션은 실제 이동수업 전후의 교실 환경을 바탕으로 구성되었으며, 참여자는 잠시 후 교실 내부에 입장하여 일상적인 수업 마무리 과정과 이동수업 준비 상황을 자유롭게 경험하게 됩니다.
+      </p>
+    </div>
+
+    <div class="max-w-4xl mx-auto w-full text-center pt-5">
+      <p class="text-[11px] sm:text-xs text-gray-400">화면을 한 번 터치하면 시작합니다.</p>
+    </div>
+  </section>
+
+  <!-- ==================== 2. 교실 시뮬레이션 화면 ==================== -->
+  <section id="screen-game" class="hidden min-h-screen w-full flex flex-col items-center justify-between bg-[#e6ebf1] px-2 sm:px-4 pt-2 pb-3">
+    <!-- 상단 HUD: 실시간 손실 경고 배너 + 준비물 상태 -->
+    <div class="w-full max-w-[720px] pr-20 mb-2 space-y-1.5">
+      <!-- 실시간 에너지 손실 경고 배너 (둘 다 끄면 초록색으로 전환) -->
+      <div
+        id="loss-banner"
+        class="w-full px-3 py-2 rounded-xl bg-red-600 text-white shadow-md flex flex-wrap items-center justify-between gap-2 transition-colors duration-300"
+      >
+        <div id="loss-banner-text" class="text-xs sm:text-[13px] font-extrabold leading-tight">
+          ⚠ 현재 낭비 중! 그대로 나가면 반 환경점수 -20점·절전 혜택 손실
+        </div>
+        <div id="loss-counter-pill" class="px-2.5 py-0.5 rounded-full bg-red-800/90 text-yellow-200 text-xs font-black tabular-nums shrink-0">
+          누적 낭비: 0 Wh
+        </div>
+      </div>
+
+      <!-- 상태 & 준비물 줄 -->
+      <div class="flex items-center justify-between gap-2">
+        <div id="top-status" class="px-3 py-1 rounded-full bg-white border border-slate-300 text-xs font-bold text-slate-800 truncate shadow-xs">
+          수업 중 · 칠판 확인
+        </div>
+        <div id="top-supply-pill" class="hidden px-3 py-1 rounded-full bg-amber-100 border border-amber-400 text-xs font-extrabold text-amber-900 shrink-0 shadow-xs">
+          준비물: 확인 중
+        </div>
+      </div>
+    </div>
+
+    <!-- Goodnotes 모눈종이 교실 도면 SVG (viewBox="0 0 820 800") -->
+    <div class="w-full max-w-[680px] flex-1 flex items-center justify-center">
+      <div class="w-full bg-white rounded-xl shadow-lg border-2 border-slate-300 overflow-hidden relative">
+        <svg
+          id="classroom-svg"
+          viewBox="0 0 820 800"
+          class="w-full h-auto block select-none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <!-- 모눈종이 격자 패턴 -->
+            <pattern id="grid-paper" width="38" height="38" patternUnits="userSpaceOnUse">
+              <path d="M 38 0 L 0 0 0 38" fill="none" stroke="#e2e8f0" stroke-width="1.2" />
+            </pattern>
+            <!-- 사물함 내부 질감 -->
+            <pattern id="locker-grid" width="28" height="33" patternUnits="userSpaceOnUse">
+              <path d="M 28 0 L 0 0 0 33" fill="none" stroke="#8c6d46" stroke-width="1" opacity="0.4" />
+            </pattern>
+            <!-- 주황-빨강 강렬한 그라데이션 (화살표용) -->
+            <linearGradient id="arrow-hot-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ff3b30" />
+              <stop offset="55%" stop-color="#ff5500" />
+              <stop offset="100%" stop-color="#ff2d20" />
+            </linearGradient>
+            <!-- 거의 다 왔어요 그라데이션 (전등만 ON일 때) -->
+            <linearGradient id="arrow-warm-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#ea580c" />
+            </linearGradient>
+            <!-- 그림자 필터 -->
+            <filter id="soft-shadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.28" />
+            </filter>
+            <!-- 초대형 칠판 글씨용 강한 어두운 그림자 -->
+            <filter id="chalk-shadow" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#052e16" flood-opacity="0.95" />
+            </filter>
+          </defs>
+
+          <!-- 모눈종이 배경 -->
+          <rect x="0" y="0" width="820" height="800" fill="#fdfdfb" />
+          <rect x="0" y="0" width="820" height="800" fill="url(#grid-paper)" />
+
+          <!-- 전등 OFF 시 은은한 어두움 -->
+          <rect id="room-dim" x="0" y="0" width="820" height="800" fill="#0f172a" opacity="0" pointer-events="none" style="transition: opacity 0.35s ease;" />
+
+          <!-- 외곽 교실 벽 -->
+          <rect x="3" y="3" width="814" height="794" rx="4" fill="none" stroke="#1e293b" stroke-width="3.5" />
+
+          <!-- 1) 컴퓨터: (14, 14, w=116, h=122) -->
+          <g class="map-spot" data-spot="computer">
+            <rect x="14" y="14" width="116" height="122" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3" />
+            <text x="72" y="84" text-anchor="middle" class="font-hand" font-size="29" font-weight="700" fill="#1e293b">컴퓨터</text>
+          </g>
+
+          <!-- 2) 초대형 칠판: (150, 12, w=425, h=98) -->
+          <g class="map-spot" data-spot="board1">
+            <rect id="board1-bg" x="150" y="12" width="425" height="98" rx="8" fill="#166534" stroke="#1e293b" stroke-width="3.5" />
+            <!-- 황금빛 펄스 강조 테두리 -->
+            <rect id="board1-gold-frame" x="152" y="14" width="421" height="94" rx="7" fill="none" stroke="#facc15" stroke-width="4" opacity="0" pointer-events="none" />
+
+            <!-- 4초 기억력 단서 안내 (초기 표시 후 사라짐) -->
+            <g id="board1-clue-group" opacity="1" pointer-events="none">
+              <text x="362.5" y="47" text-anchor="middle" font-size="14" font-weight="700" fill="#fde047">
+                📌 칠판 공지 (잠시 후 사라집니다!)
+              </text>
+              <text x="362.5" y="77" text-anchor="middle" font-size="18.5" font-weight="800" fill="#ffffff">
+                목요일 특별 이동수업: 본관 3층 308호 / 4교시
+              </text>
+            </g>
+
+            <!-- 초대형 "92%는 불을 끄고 나간다!" (단서 종료 직후 팝 등장 & 상시 유지) -->
+            <g id="board1-big-group" opacity="0" pointer-events="none">
+              <text
+                x="362.5"
+                y="62"
+                text-anchor="middle"
+                font-size="35"
+                font-weight="900"
+                fill="#fef08a"
+                stroke="#052e16"
+                stroke-width="1.2"
+                paint-order="stroke"
+                filter="url(#chalk-shadow)"
+              >92%는 불을 끄고 나간다!</text>
+              <text
+                x="362.5"
+                y="92"
+                text-anchor="middle"
+                font-size="12.5"
+                font-weight="700"
+                fill="#ffffff"
+              >보통 이동수업 전엔 다 이렇게 해요 · 안 끄는 8%만 우리 반 손해</text>
+            </g>
+          </g>
+
+          <!-- 3) 교탁: (305, 130, w=115, h=42) -->
+          <g class="map-spot" data-spot="podium">
+            <rect x="305" y="130" width="115" height="42" rx="5" fill="#e2c98d" stroke="#1e293b" stroke-width="3" />
+            <text x="362.5" y="158" text-anchor="middle" class="font-hand" font-size="25" font-weight="700" fill="#1e293b">교탁</text>
+          </g>
+
+          <!-- 4) 냉난방기: (592, 12, w=80, h=68) -->
+          <g class="map-spot" data-spot="hvac">
+            <rect id="hvac-pulse-ring" x="588" y="8" width="88" height="76" rx="10" fill="none" stroke="#ef4444" stroke-width="5" opacity="0" pointer-events="none" />
+            <rect id="hvac-rect" x="592" y="12" width="80" height="68" rx="6" fill="#bae6fd" stroke="#1e293b" stroke-width="3" />
+            <text x="632" y="47" text-anchor="middle" class="font-hand" font-size="20" font-weight="700" fill="#0f172a">냉난방기</text>
+            <!-- 상태 배지 -->
+            <g id="hvac-badge" pointer-events="none">
+              <rect id="hvac-badge-bg" x="594" y="61" width="76" height="20" rx="6" fill="#dc2626" stroke="#ffffff" stroke-width="1.5" />
+              <text id="hvac-badge-txt" x="632" y="75" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffffff">ON · 손실!</text>
+            </g>
+          </g>
+
+          <!-- 5) 전등: (679, 12, w=68, h=68) -->
+          <g class="map-spot" data-spot="light">
+            <rect id="light-pulse-ring" x="675" y="8" width="76" height="76" rx="10" fill="none" stroke="#ef4444" stroke-width="5" opacity="0" pointer-events="none" />
+            <rect id="light-rect" x="679" y="12" width="68" height="68" rx="6" fill="#fbcfe8" stroke="#1e293b" stroke-width="3" />
+            <text x="713" y="42" text-anchor="middle" class="font-hand" font-size="22" font-weight="700" fill="#0f172a">전등</text>
+            <!-- 상태 배지 -->
+            <g id="light-badge" pointer-events="none">
+              <rect id="light-badge-bg" x="685" y="61" width="56" height="20" rx="6" fill="#dc2626" stroke="#ffffff" stroke-width="1.5" />
+              <text id="light-badge-txt" x="713" y="75" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffffff">ON!</text>
+            </g>
+          </g>
+
+          <!-- 6) 앞문: (758, 12, w=50, h=170) -->
+          <g class="map-spot" data-spot="frontDoor">
+            <rect x="758" y="12" width="50" height="170" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="3" />
+            <text x="783" y="82" text-anchor="middle" class="font-hand" font-size="27" font-weight="700" fill="#1e293b">앞</text>
+            <text x="783" y="126" text-anchor="middle" class="font-hand" font-size="27" font-weight="700" fill="#1e293b">문</text>
+          </g>
+
+          <!-- 7) 교실 사물함: (752, 210, w=56, h=330) -->
+          <g class="map-spot" data-spot="locker">
+            <rect x="752" y="210" width="56" height="330" rx="5" fill="#c9a97a" stroke="#1e293b" stroke-width="3" />
+            <rect x="752" y="210" width="56" height="330" rx="5" fill="url(#locker-grid)" />
+            <text x="780" y="272" text-anchor="middle" class="font-hand" font-size="26" font-weight="700" fill="#1e293b">교</text>
+            <text x="780" y="320" text-anchor="middle" class="font-hand" font-size="26" font-weight="700" fill="#1e293b">실</text>
+            <text x="780" y="368" text-anchor="middle" class="font-hand" font-size="26" font-weight="700" fill="#1e293b">사</text>
+            <text x="780" y="416" text-anchor="middle" class="font-hand" font-size="26" font-weight="700" fill="#1e293b">물</text>
+            <text x="780" y="464" text-anchor="middle" class="font-hand" font-size="26" font-weight="700" fill="#1e293b">함</text>
+          </g>
+
+          <!-- 8) 뒷문: (758, 572, w=50, h=198) -->
+          <g class="map-spot" data-spot="backDoor">
+            <rect x="758" y="572" width="50" height="198" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="3" />
+            <text x="783" y="655" text-anchor="middle" class="font-hand" font-size="27" font-weight="700" fill="#1e293b">뒷</text>
+            <text x="783" y="702" text-anchor="middle" class="font-hand" font-size="27" font-weight="700" fill="#1e293b">문</text>
+          </g>
+
+          <!-- 9) 책상 4x4 배열 레이어 -->
+          <g id="desks-layer"></g>
+
+          <!-- 10) 개인악기: 좌측 하단 (x=35..260, y=595..705) -->
+          <g class="map-spot" data-spot="instrument">
+            <rect x="30" y="586" width="242" height="135" fill="transparent" />
+
+            <!-- 드럼 -->
+            <g transform="translate(38, 594) scale(0.76)">
+              <path d="M 18 45 L 18 118 A 58 24 0 0 0 134 118 L 134 45 Z" fill="#f9c2cc" stroke="#1e293b" stroke-width="3.5" />
+              <path d="M 18 76 Q 76 100 134 76 L 134 94 Q 76 118 18 94 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+              <ellipse cx="76" cy="45" rx="58" ry="23" fill="#e2e8f0" stroke="#1e293b" stroke-width="3.5" />
+              <line x1="36" y1="74" x2="108" y2="18" stroke="#1e293b" stroke-width="11" stroke-linecap="round" />
+              <line x1="36" y1="74" x2="108" y2="18" stroke="#eab308" stroke-width="6" stroke-linecap="round" />
+              <line x1="116" y1="76" x2="46" y2="20" stroke="#1e293b" stroke-width="11" stroke-linecap="round" />
+              <line x1="116" y1="76" x2="46" y2="20" stroke="#f5d08a" stroke-width="6" stroke-linecap="round" />
+            </g>
+
+            <!-- 황금 트럼펫 -->
+            <g transform="translate(152, 634) scale(0.74)">
+              <path d="M 10 28 L 95 28 L 135 4 L 135 54 L 95 32 L 10 32 Z" fill="#facc15" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+              <rect x="0" y="24" width="12" height="12" rx="2" fill="#fde047" stroke="#1e293b" stroke-width="2.5" />
+              <rect x="28" y="32" width="44" height="14" rx="7" fill="none" stroke="#1e293b" stroke-width="6" />
+              <rect x="28" y="32" width="44" height="14" rx="7" fill="none" stroke="#facc15" stroke-width="2.5" />
+              <line x1="40" y1="10" x2="40" y2="32" stroke="#1e293b" stroke-width="5" />
+              <line x1="52" y1="10" x2="52" y2="32" stroke="#1e293b" stroke-width="5" />
+              <line x1="64" y1="10" x2="64" y2="32" stroke="#1e293b" stroke-width="5" />
+              <circle cx="40" cy="8" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2" />
+              <circle cx="52" cy="8" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2" />
+              <circle cx="64" cy="8" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2" />
+              <ellipse cx="135" cy="29" rx="6" ry="23" fill="#eab308" stroke="#1e293b" stroke-width="2.5" />
+            </g>
+
+            <!-- 분홍 화살표 라벨 -->
+            <path d="M 108 692 Q 124 712 152 712" fill="none" stroke="#ec4899" stroke-width="3.5" stroke-linecap="round" />
+            <polygon points="103,685 115,693 104,698" fill="#ec4899" />
+            <text x="198" y="718" text-anchor="middle" class="font-hand" font-size="23" font-weight="700" fill="#ec4899">개인악기</text>
+          </g>
+
+          <!-- 11) 칠판 2 (그린캠퍼스 공식 신뢰 인증 현판 스타일): (295, 718, w=370, h=68) -->
+          <g class="map-spot" data-spot="board2">
+            <rect x="295" y="718" width="370" height="68" rx="8" fill="#166534" stroke="#1e293b" stroke-width="3.5" />
+            <rect x="301" y="724" width="358" height="56" rx="5" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="5 3" opacity="0.85" />
+            <!-- 체크 방패 아이콘 -->
+            <g transform="translate(314, 735)">
+              <path d="M 14 2 L 26 6 V 16 C 26 23 20 28 14 31 C 8 28 2 23 2 16 V 6 Z" fill="#facc15" stroke="#052e16" stroke-width="2" />
+              <path d="M 9 16 L 12.5 19.5 L 19.5 12" fill="none" stroke="#052e16" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+            <text x="494" y="749" text-anchor="middle" font-size="14" font-weight="900" fill="#fef08a">
+              🏛 학교 그린캠퍼스 표준 · 도서관급 절전 교실
+            </text>
+            <text x="494" y="770" text-anchor="middle" font-size="11.5" font-weight="700" fill="#dcfce7">
+              칠판 2 · 모범 절전 인증 ★4.9 (미술관·도서관 에티켓)
+            </text>
+          </g>
+
+          <!-- 12) ★ 초대형 방향 제시 화살표 레이어 (책상 위, 플레이어 아래!) -->
+          <g id="guide-arrow-layer" opacity="0" pointer-events="none">
+            <!-- 메인 경로: 내책상(486,312) → 통로(y=289) → 복도(x=632) → 냉난방기 하단(632,90) -->
+            <path
+              id="main-arrow-casing"
+              d="M 486 312 Q 486 289 512 289 L 610 289 Q 632 289 632 266 L 632 90"
+              fill="none"
+              stroke="#ffffff"
+              stroke-width="14"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              id="main-arrow-body"
+              d="M 486 312 Q 486 289 512 289 L 610 289 Q 632 289 632 266 L 632 90"
+              fill="none"
+              stroke="url(#arrow-hot-grad)"
+              stroke-width="8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              id="main-arrow-dash"
+              d="M 486 312 Q 486 289 512 289 L 610 289 Q 632 289 632 266 L 632 90"
+              fill="none"
+              stroke="#fef08a"
+              stroke-width="4"
+              stroke-dasharray="10 9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="arrow-dash-anim"
+            />
+
+            <!-- 냉난방기 아래를 찌르는 초대형 화살촉 -->
+            <g transform="translate(632, 92)">
+              <polygon
+                id="main-arrow-head"
+                points="0,-16 -14,8 14,8"
+                fill="#ff2d20"
+                stroke="#ffffff"
+                stroke-width="2.5"
+                stroke-linejoin="round"
+                class="arrow-head-pulse"
+              />
+            </g>
+
+            <!-- 메인 콜아웃 배지 -->
+            <g id="main-arrow-callout" transform="translate(639, 174)">
+              <rect id="callout-bg" x="0" y="0" width="107" height="32" rx="10" fill="#dc2626" stroke="#fef08a" stroke-width="2" />
+              <text id="callout-txt" x="53.5" y="20" text-anchor="middle" font-size="11.5" font-weight="900" fill="#ffffff">냉난방기 끄러 가기! ↑</text>
+            </g>
+
+            <!-- 냉난방기 → 전등 짧은 굵은 가로 화살표 + 배지 -->
+            <g id="light-side-arrow" class="tiny-arrow-bounce">
+              <path d="M 672 46 L 681 46" stroke="#ffffff" stroke-width="8" stroke-linecap="round" />
+              <path d="M 672 46 L 681 46" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round" />
+              <polygon points="687,46 677,38 677,54" fill="#ef4444" stroke="#ffffff" stroke-width="1.2" />
+            </g>
+            <g id="light-side-badge" transform="translate(671, 86)">
+              <rect x="0" y="0" width="76" height="22" rx="7" fill="#ea580c" stroke="#fef08a" stroke-width="1.5" />
+              <text x="38" y="15" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffffff">전등도 OFF!</text>
+            </g>
+          </g>
+
+          <!-- 13) 주변 친구 또래 말풍선 (가용성 편향 — 생생한 일상 톤) -->
+          <g id="peer-bubbles-layer" opacity="0" pointer-events="none">
+            <!-- 옆 분단 말풍선 (1행 4열 근처) -->
+            <g transform="translate(502, 174)">
+              <rect x="0" y="0" width="120" height="28" rx="10" fill="#ffffff" stroke="#10b981" stroke-width="2" />
+              <polygon points="52,27 64,27 58,34" fill="#ffffff" stroke="#10b981" stroke-width="1.8" />
+              <rect x="53" y="25" width="10" height="4" fill="#ffffff" />
+              <text x="60" y="18" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">옆 분단도 방금 껐어!</text>
+            </g>
+            <!-- 뒤 분단 말풍선 (3행 2열 근처) -->
+            <g transform="translate(230, 372)">
+              <rect x="0" y="0" width="136" height="28" rx="10" fill="#ffffff" stroke="#0ea5e9" stroke-width="2" />
+              <polygon points="60,27 72,27 66,34" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.8" />
+              <rect x="61" y="25" width="10" height="4" fill="#ffffff" />
+              <text x="68" y="18" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0369a1">우리 반 애들 다 끄고 가던데?</text>
+            </g>
+          </g>
+
+          <!-- 14) NPC & 플레이어 동그란 오브제 -->
+          <g id="entities-layer">
+            <!-- 선생님 NPC -->
+            <g id="npc-teacher" transform="translate(362.5, 190)" filter="url(#soft-shadow)">
+              <circle cx="0" cy="0" r="20" fill="#1e293b" stroke="#ffffff" stroke-width="3" />
+              <text x="0" y="5" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">선생님</text>
+            </g>
+
+            <!-- 친구1 NPC -->
+            <g id="npc-friend" class="map-spot" data-spot="friend1" transform="translate(340, 340)" filter="url(#soft-shadow)" opacity="0">
+              <circle cx="0" cy="0" r="19" fill="#10b981" stroke="#ffffff" stroke-width="3" />
+              <text x="0" y="5" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">친구1</text>
+              <g id="friend-bubble" transform="translate(-48, -55)" opacity="0" pointer-events="none">
+                <rect x="0" y="0" width="96" height="30" rx="10" fill="#ffffff" stroke="#10b981" stroke-width="2.2" />
+                <polygon points="40,29 56,29 48,37" fill="#ffffff" stroke="#10b981" stroke-width="1.8" />
+                <rect x="41" y="27" width="14" height="4" fill="#ffffff" />
+                <text id="friend-bubble-txt" x="48" y="19" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065f46">얼른 와!</text>
+              </g>
+            </g>
+
+            <!-- 나 (플레이어 동그란 오브제) -->
+            <g id="player-token" transform="translate(434, 338)" filter="url(#soft-shadow)" pointer-events="none">
+              <circle cx="0" cy="0" r="19" fill="#4f46e5" stroke="#ffffff" stroke-width="3" />
+              <text x="0" y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">나</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="w-full max-w-[680px] mt-1.5 text-center text-[11px] sm:text-xs text-slate-500">
+      교실 안 원하는 장소를 터치하면 동그란 오브제가 이동하고 선택지가 열립니다.
+    </div>
+  </section>
+
+  <!-- ==================== 3. 일반 참가자 완료 화면 ==================== -->
+  <section id="screen-complete" class="hidden min-h-screen w-full bg-[#eef2f6] flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-7 text-center space-y-5 animate-modal-pop">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+        <span>✓</span>
+        <span id="comp-save-msg">실험 결과가 서버에 저장되었습니다.</span>
+      </div>
+
+      <div>
+        <div id="comp-emoji" class="text-4xl mb-2">🏛️</div>
+        <h2 class="text-xl font-black text-slate-900">이동수업 출발 완료!</h2>
+        <p id="comp-desc" class="text-sm text-slate-500 mt-1">활동에 참여해 주셔서 감사합니다.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 text-left bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs sm:text-sm">
+        <div>
+          <div class="text-slate-400 text-xs">챙긴 준비물</div>
+          <div id="comp-supply" class="font-bold text-slate-900 mt-0.5">-</div>
+        </div>
+        <div>
+          <div class="text-slate-400 text-xs">퀴즈 정답</div>
+          <div id="comp-quiz" class="font-bold text-slate-900 mt-0.5">-</div>
+        </div>
+        <div>
+          <div class="text-slate-400 text-xs">퇴실 소요 시간</div>
+          <div id="comp-time" class="font-bold text-slate-900 mt-0.5 tabular-nums">-</div>
+        </div>
+        <div>
+          <div class="text-slate-400 text-xs">에너지 상태</div>
+          <div id="comp-energy" class="font-bold text-slate-900 mt-0.5">-</div>
+        </div>
+      </div>
+
+      <button
+        id="btn-restart"
+        type="button"
+        class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition cursor-pointer"
+      >
+        처음으로 다시 하기
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== 4. 선생님 NPC 7문제 퀴즈 모달 ==================== -->
+  <div id="modal-quiz" class="hidden fixed inset-0 z-40 bg-slate-900/55 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 sm:p-6 space-y-4 animate-modal-pop">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-9 h-9 rounded-full bg-slate-800 text-white text-[11px] font-extrabold flex items-center justify-center">선생님</span>
+          <span class="font-bold text-sm text-slate-900">선생님</span>
+        </div>
+        <span id="quiz-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">공지</span>
+      </div>
+
+      <div id="quiz-msg" class="text-sm sm:text-base font-semibold text-slate-800 leading-relaxed whitespace-pre-line"></div>
+
+      <!-- 4초 기억력 단서 바 -->
+      <div id="quiz-clue-wrap" class="hidden space-y-2">
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="quiz-clue-bar" class="h-full bg-emerald-600 rounded-full transition-all duration-100" style="width: 100%"></div>
+        </div>
+        <button
+          id="btn-skip-clue"
+          type="button"
+          class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer"
+        >
+          공지 확인 완료 · 바로 퀴즈 시작
+        </button>
+      </div>
+
+      <div id="quiz-options" class="grid grid-cols-1 gap-2"></div>
+      <div id="quiz-feedback" class="hidden px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-center"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. 친구1 NPC 대화 모달 ==================== -->
+  <div id="modal-friend" class="hidden fixed inset-0 z-40 bg-slate-900/55 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 sm:p-6 space-y-4 animate-modal-pop">
+      <div class="flex items-center gap-2">
+        <span class="w-9 h-9 rounded-full bg-emerald-500 text-white text-[11px] font-extrabold flex items-center justify-center">친구1</span>
+        <span class="font-bold text-sm text-slate-900">친구1</span>
+      </div>
+      <p id="friend-msg" class="text-sm sm:text-base font-medium text-slate-800 leading-relaxed whitespace-pre-line"></p>
+      <div id="friend-options" class="grid grid-cols-1 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. 장소별 선택지 팝업 ==================== -->
+  <div id="modal-spot" class="hidden fixed inset-0 z-40 bg-slate-900/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-3 animate-modal-pop">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="spot-title" class="text-base font-extrabold text-slate-900">장소</h3>
+        <button
+          id="btn-close-spot"
+          type="button"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm flex items-center justify-center cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+      <div id="spot-cert-box" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold"></div>
+      <div id="spot-feedback" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed"></div>
+      <div id="spot-actions" class="grid grid-cols-1 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. 출입문 퇴실 확인 모달 (디폴트 체크박스 + 강렬한 손실 회피) ==================== -->
+  <div id="modal-exit-check" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 sm:p-6 space-y-4 animate-modal-pop">
+      <!-- 그린캠퍼스 공식 신뢰 인증 헤더 -->
+      <div class="flex items-center gap-2 text-[11px] font-extrabold text-emerald-900 bg-emerald-50 border border-emerald-300 px-3 py-1.5 rounded-lg">
+        <span>🏛</span>
+        <span>그린캠퍼스 공식 표준 교실 · 모범 절전 인증 ★4.9</span>
+      </div>
+
+      <div class="space-y-1.5">
+        <h3 id="exit-check-title" class="text-base sm:text-lg font-black text-slate-900">이걸 놓치면 우리 반 손해입니다!</h3>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          도서관이나 미술관처럼 깔끔하고 신뢰받는 모범 교실을 위해, 나가기 전 켜진 전원을 확인해 주세요.
+        </p>
+      </div>
+
+      <!-- 손실 경고 박스 -->
+      <div class="rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-bold text-red-800 space-y-1">
+        <div id="exit-loss-msg">⚠ 현재 누적 낭비 전력: 0 Wh</div>
+        <div>그대로 나가면 우리 반 환경점수 <strong>-20점</strong>과 절전 혜택을 잃습니다.</div>
+      </div>
+
+      <!-- 현상 유지: 기본 체크된 자동 OFF 루틴 체크박스 -->
+      <label class="flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-50 border-2 border-emerald-500 cursor-pointer">
+        <input
+          id="chk-exit-default"
+          type="checkbox"
+          checked
+          class="w-4 h-4 mt-0.5 accent-emerald-600 rounded cursor-pointer shrink-0"
+        />
+        <span class="text-xs sm:text-sm font-extrabold text-emerald-950 leading-snug">
+          이동수업 시 냉난방기·전등 자동 OFF 유지 (기본값·정기 절전 루틴 적용)
+        </span>
+      </label>
+
+      <!-- 초대형 기본 선택 버튼 -->
+      <button
+        id="btn-exit-accept"
+        type="button"
+        class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm sm:text-base font-black shadow-md transition cursor-pointer"
+      >
+        ✓ 불·냉난방기 끄고 나가기 (92%의 기본 선택)
+      </button>
+
+      <!-- 거절 선택지 최소화 -->
+      <div class="text-center pt-0.5">
+        <button
+          id="btn-exit-decline"
+          type="button"
+          class="text-[11px] text-slate-400 hover:text-slate-600 underline underline-offset-2 cursor-pointer"
+        >
+          그냥 나가기 (8%)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. 관리자 암호 입력 모달 (0502) ==================== -->
+  <div id="modal-admin-pw" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4 animate-modal-pop">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">🔒 관리자 인증</h3>
+        <button id="btn-close-pw" type="button" class="text-slate-400 hover:text-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">관리자 대시보드에 접근하려면 암호 4자리를 입력하세요.</p>
+      <input
+        id="input-admin-pw"
+        type="password"
+        inputmode="numeric"
+        maxlength="12"
+        placeholder="암호 입력"
+        class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-center text-base font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      />
+      <p id="pw-error" class="hidden text-xs text-rose-600 font-semibold text-center">암호가 일치하지 않습니다.</p>
+      <button
+        id="btn-submit-pw"
+        type="button"
+        class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer"
+      >
+        확인
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 9. 관리자 대시보드 모달 ==================== -->
+  <div id="modal-admin-dash" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-6xl max-h-[94vh] bg-slate-50 rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">📊 관리자 대시보드 (A vs B 통합)</h2>
+          <span id="admin-db-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">확인 중...</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-admin-refresh" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">새로고침</button>
+          <button id="btn-close-admin" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white cursor-pointer">닫기</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+        <!-- 발표 시연 모드 토글 -->
+        <div class="bg-white rounded-xl border border-indigo-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer">
+            <input id="chk-demo-mode" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+            <span class="text-xs sm:text-sm font-bold text-indigo-900">시연 모드: 서버 저장 끄기</span>
+          </label>
+          <span class="text-[11px] text-slate-500">활성화 시 발표 시연 기록이 통계/DB에 섞이지 않습니다.</span>
+        </div>
+
+        <!-- A안 vs B안 비교 카드 -->
+        <div id="admin-ab-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <!-- B안 세부 분석 (5대 편향 작동 요약) -->
+        <div class="bg-white rounded-xl border border-amber-200 p-4 sm:p-5 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900">🧠 버전 B(실험군) 5대 편향 작동 분석</h3>
+          <div id="admin-bias-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </div>
+
+        <!-- 비교 막대그래프 -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-900">A안 vs B안 비교 막대그래프</h3>
+          <div id="admin-charts" class="space-y-4"></div>
+        </div>
+
+        <!-- 필터 / 내보내기 / 원본 로그 -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <select id="filter-ver" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                <option value="ALL">전체 (A+B)</option>
+                <option value="A">A안만</option>
+                <option value="B">B안만</option>
+              </select>
+              <span id="admin-count" class="text-xs font-bold text-slate-600">총 0건</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-export-csv" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">CSV 다운로드</button>
+              <button id="btn-copy-summary" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">요약 텍스트 복사</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2.5 whitespace-nowrap">시각</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">버전</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">과목</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">설명(초)</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">퀴즈</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">전등OFF</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">냉난방OFF</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">수동차단</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">디폴트수용</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">낭비(Wh)</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">탐색(초)</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">비미션</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">저장처</th>
+                  <th class="px-2 py-2.5 text-center whitespace-nowrap">삭제</th>
+                </tr>
+              </thead>
+              <tbody id="admin-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase & Main Simulation Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== 1. CONFIG & FIREBASE ====================
+    const SIM_VERSION = "B";
+    const ADMIN_PW = "0502";
+    const LOCAL_KEY = "sim_records_backup_v1";
+    const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+
+    let db = null;
+    let auth = null;
+    let user = null;
+    let fbReady = false;
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === "undefined" || !__firebase_config) return;
+        const cfg = typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+        const app = initializeApp(cfg);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        user = auth.currentUser;
+        fbReady = Boolean(user);
+      } catch (err) {
+        console.warn("Firebase 연결 실패 (로컬 백업 모드):", err);
+        fbReady = false;
+      }
+    }
+
+    function simCol() {
+      return collection(db, "artifacts", appId, "public", "data", "simulations");
+    }
+
+    function readLocal() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+    function writeLocal(list) {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(list));
+      } catch { /* ignore */ }
+    }
+
+    async function saveRecord(record) {
+      if (state.isDemo) return { savedTo: "demo" };
+      if (fbReady && user && db) {
+        try {
+          const ref = await addDoc(simCol(), record);
+          return { savedTo: "firebase", id: ref.id };
+        } catch (err) {
+          console.warn("Firestore 저장 실패:", err);
+        }
+      }
+      const list = readLocal();
+      list.push({ ...record, _source: "local" });
+      writeLocal(list);
+      return { savedTo: "local" };
+    }
+
+    async function fetchAll() {
+      const merged = [];
+      let hasFb = false;
+      if (fbReady && user && db) {
+        try {
+          const snap = await getDocs(simCol());
+          snap.forEach((d) => merged.push({ _docId: d.id, _source: "firebase", ...d.data() }));
+          hasFb = true;
+        } catch (err) {
+          console.warn("Firestore 조회 실패:", err);
+        }
+      }
+      const locals = readLocal().map((x) => ({ ...x, _source: "local" }));
+      merged.push(...locals);
+      merged.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+      return { records: merged, hasFb, localCount: locals.length };
+    }
+
+    // ==================== 2. 퀴즈 & 교실 좌표 ====================
+    const QUIZ_DATA = [
+      {
+        badge: "기억력 1/7",
+        q: "방금 칠판에 적혀 있던 이번 주 목요일 특별 이동수업 장소와 교시로 옳은 것은?",
+        opts: ["본관 3층 308호 / 4교시", "본관 3층 308호 / 3교시", "본관 4층 408호 / 4교시", "신관 3층 306호 / 4교시"],
+        ans: "본관 3층 308호 / 4교시"
+      },
+      {
+        badge: "상식 2/7",
+        q: "증가한 이산화탄소가 바닷물에 녹아 탄산을 만들고 pH를 낮추어, 조초산호와 패류의 석회화 골격 형성을 저해하는 현상은?",
+        opts: ["해양 산성화", "부영양화", "적조 현상", "생물 농축"],
+        ans: "해양 산성화"
+      },
+      {
+        badge: "산수 3/7",
+        q: "다음을 계산하면?\n16 + 29 - 12 = ?",
+        opts: ["31", "33", "35", "37"],
+        ans: "33"
+      },
+      {
+        badge: "산수 4/7",
+        q: "다음을 계산하면?\n14 × 6 = ?",
+        opts: ["74", "82", "84", "94"],
+        ans: "84"
+      },
+      {
+        badge: "산수 5/7",
+        q: "다음을 계산하면?\n96 ÷ 8 + 15 = ?",
+        opts: ["25", "27", "29", "31"],
+        ans: "27"
+      },
+      {
+        badge: "넌센스 6/7",
+        q: "왕이 넘어지면?",
+        opts: ["꽈당", "킹콩", "왕자", "프린스"],
+        ans: "킹콩"
+      },
+      {
+        badge: "넌센스 7/7",
+        q: "세상에서 가장 지루한 중학교는?",
+        opts: ["방학중", "로딩중", "쉬는중", "고장중"],
+        ans: "로딩중"
+      }
+    ];
+
+    const SUBJECT_MAP = {
+      "음악": { item: "개인 악기", where: "좌측 하단 개인악기", line: "다음 시간 음악이잖아! 왼쪽 뒤에서 개인 악기 챙겨서 나가자!" },
+      "미술": { item: "지난시간 프린트", where: "내책상", line: "다음 시간 미술이잖아! 네 내책상 클릭해서 지난시간 프린트 챙겨!" },
+      "체육": { item: "체육복", where: "교실 사물함", line: "다음 시간 체육이잖아! 오른쪽 교실 사물함에서 체육복 챙겨!" }
+    };
+
+    const FRIEND_CHOICES = [
+      { label: "아 퀴즈 은근 헷갈렸어ㅋㅋ", reply: "그치? 나도 308호랑 산수에서 살짝 멈칫했잖아ㅋㅋ" },
+      { label: "난 넌센스 다 맞힘!", reply: "오 역시 센스 미쳤다ㅋㅋ 로딩중에서 완전 웃음." },
+      { label: "빨리 이동수업이나 가자!", reply: "오케이 지각하면 큰일 나니까 얼른 준비하자!" }
+    ];
+
+    // 책상 4x4 좌표: 열 x=118, 250, 382, 514 / 행 y=205, 304, 403, 502 (w=104, h=68)
+    const DESK_COLS = [118, 250, 382, 514];
+    const DESK_ROWS = [205, 304, 403, 502];
+    const DESK_W = 104;
+    const DESK_H = 68;
+
+    const SPOT_POS = {
+      computer: { x: 86, y: 152 },
+      board1: { x: 362.5, y: 122 },
+      podium: { x: 362.5, y: 184 },
+      hvac: { x: 632, y: 96 },
+      light: { x: 713, y: 96 },
+      frontDoor: { x: 736, y: 132 },
+      locker: { x: 726, y: 375 },
+      backDoor: { x: 736, y: 672 },
+      instrument: { x: 188, y: 606 },
+      board2: { x: 480, y: 696 },
+      myDesk: { x: 434, y: 338 },
+      friend1: { x: 702, y: 162 }
+    };
+
+    // ==================== 3. 상태 ====================
+    const state = {
+      phase: "intro", // intro | notice | quiz | friend | roam | complete
+      isDemo: false,
+      subject: "음악",
+      introStartMs: 0,
+      introReadSec: 0,
+      totalStartMs: 0,
+      exploreStartMs: 0,
+      quizIndex: 0,
+      quizCorrect: 0,
+      clueTimerId: null,
+      lossTimerId: null,
+
+      supplyDone: false,
+      lightOff: false,
+      hvacOff: false,
+      manualLightOff: false,
+      manualHvacOff: false,
+      nudgeShown: false,
+      nudgeAccepted: false,
+      extraActions: 0,
+      lossCounterPeak: 0,
+      pendingDoor: "앞문",
+
+      player: { x: 434, y: 338 },
+      teacher: { x: 362.5, y: 190 },
+      friend: { x: 340, y: 340 },
+      animating: false
+    };
+
+    // ==================== 4. DOM ====================
+    const elIntro = document.getElementById("screen-intro");
+    const elGame = document.getElementById("screen-game");
+    const elComplete = document.getElementById("screen-complete");
+    const svgEl = document.getElementById("classroom-svg");
+
+    const modalQuiz = document.getElementById("modal-quiz");
+    const modalFriend = document.getElementById("modal-friend");
+    const modalSpot = document.getElementById("modal-spot");
+    const modalExit = document.getElementById("modal-exit-check");
+    const modalPw = document.getElementById("modal-admin-pw");
+    const modalDash = document.getElementById("modal-admin-dash");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add("hidden"), 2200);
+    }
+
+    // ==================== 5. 책상 4x4 렌더링 ====================
+    function renderDesks() {
+      const layer = document.getElementById("desks-layer");
+      layer.innerHTML = "";
+      DESK_ROWS.forEach((y, r) => {
+        DESK_COLS.forEach((x, c) => {
+          const isMine = r === 1 && c === 2; // 2행 3열 (382, 304)
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g.setAttribute("class", "map-spot");
+          g.dataset.spot = isMine ? "myDesk" : `desk_${r}_${c}`;
+          g.dataset.dx = String(x + DESK_W / 2);
+          g.dataset.dy = String(y + DESK_H / 2);
+
+          const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          rect.setAttribute("x", String(x));
+          rect.setAttribute("y", String(y));
+          rect.setAttribute("width", String(DESK_W));
+          rect.setAttribute("height", String(DESK_H));
+          rect.setAttribute("rx", "5");
+          rect.setAttribute("fill", isMine ? "#e2c98d" : "#ffffff");
+          rect.setAttribute("stroke", isMine ? "#b45309" : "#1e293b");
+          rect.setAttribute("stroke-width", isMine ? "4" : "2.8");
+          g.appendChild(rect);
+
+          if (isMine) {
+            const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            txt.setAttribute("x", String(x + DESK_W / 2));
+            txt.setAttribute("y", String(y + 42));
+            txt.setAttribute("text-anchor", "middle");
+            txt.setAttribute("class", "font-hand");
+            txt.setAttribute("font-size", "26");
+            txt.setAttribute("font-weight", "700");
+            txt.setAttribute("fill", "#1e293b");
+            txt.textContent = "내책상";
+            g.appendChild(txt);
+          }
+
+          layer.appendChild(g);
+        });
+      });
+    }
+
+    // ==================== 6. 부드러운 이동 애니메이션 ====================
+    function moveToken(elId, posObj, tx, ty, ms = 380) {
+      return new Promise((resolve) => {
+        const el = document.getElementById(elId);
+        const sx = posObj.x;
+        const sy = posObj.y;
+        const start = performance.now();
+        function frame(now) {
+          const t = Math.min(1, (now - start) / ms);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const cx = sx + (tx - sx) * ease;
+          const cy = sy + (ty - sy) * ease;
+          el.setAttribute("transform", `translate(${cx.toFixed(1)}, ${cy.toFixed(1)})`);
+          posObj.x = cx;
+          posObj.y = cy;
+          if (t < 1) requestAnimationFrame(frame);
+          else resolve();
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    // ==================== 7. 화살표·기기·손실 배너 실시간 동기화 ====================
+    function syncVisualEmphasis() {
+      // 전등 OFF 어두워짐
+      document.getElementById("room-dim").setAttribute("opacity", state.lightOff ? "0.22" : "0");
+
+      // 냉난방기
+      const hRing = document.getElementById("hvac-pulse-ring");
+      const hRect = document.getElementById("hvac-rect");
+      const hBg = document.getElementById("hvac-badge-bg");
+      const hTxt = document.getElementById("hvac-badge-txt");
+      if (state.hvacOff) {
+        hRing.setAttribute("opacity", "0");
+        hRing.classList.remove("device-alert-pulse");
+        hRect.setAttribute("fill", "#bbf7d0");
+        hBg.setAttribute("fill", "#16a34a");
+        hTxt.textContent = "OFF ✓";
+      } else {
+        hRing.setAttribute("opacity", "1");
+        hRing.classList.add("device-alert-pulse");
+        hRect.setAttribute("fill", "#bae6fd");
+        hBg.setAttribute("fill", "#dc2626");
+        hTxt.textContent = "ON · 손실!";
+      }
+
+      // 전등
+      const lRing = document.getElementById("light-pulse-ring");
+      const lRect = document.getElementById("light-rect");
+      const lBg = document.getElementById("light-badge-bg");
+      const lTxt = document.getElementById("light-badge-txt");
+      if (state.lightOff) {
+        lRing.setAttribute("opacity", "0");
+        lRing.classList.remove("device-alert-pulse");
+        lRect.setAttribute("fill", "#bbf7d0");
+        lBg.setAttribute("fill", "#16a34a");
+        lTxt.textContent = "OFF ✓";
+      } else {
+        lRing.setAttribute("opacity", "1");
+        lRing.classList.add("device-alert-pulse");
+        lRect.setAttribute("fill", "#fbcfe8");
+        lBg.setAttribute("fill", "#dc2626");
+        lTxt.textContent = "ON!";
+      }
+
+      // 내책상 → 냉난방기 방향 화살표 상태 반응
+      const body = document.getElementById("main-arrow-body");
+      const dash = document.getElementById("main-arrow-dash");
+      const head = document.getElementById("main-arrow-head");
+      const callBg = document.getElementById("callout-bg");
+      const callTxt = document.getElementById("callout-txt");
+      const sideArrow = document.getElementById("light-side-arrow");
+      const sideBadge = document.getElementById("light-side-badge");
+
+      if (!state.hvacOff) {
+        // 냉난방기 ON: 강렬한 빨강-주황 최대 강조
+        body.setAttribute("stroke", "url(#arrow-hot-grad)");
+        dash.setAttribute("stroke", "#fef08a");
+        dash.classList.add("arrow-dash-anim");
+        head.setAttribute("fill", "#ff2d20");
+        head.classList.add("arrow-head-pulse");
+        callBg.setAttribute("fill", "#dc2626");
+        callBg.setAttribute("stroke", "#fef08a");
+        callTxt.textContent = "냉난방기 끄러 가기! ↑";
+        sideArrow.setAttribute("opacity", state.lightOff ? "0" : "1");
+        sideBadge.setAttribute("opacity", state.lightOff ? "0" : "1");
+      } else if (!state.lightOff) {
+        // 냉난방기 OFF, 전등만 ON: 주황/노랑으로 전환하며 전등 집중 강조
+        body.setAttribute("stroke", "url(#arrow-warm-grad)");
+        dash.setAttribute("stroke", "#fef08a");
+        dash.classList.add("arrow-dash-anim");
+        head.setAttribute("fill", "#ea580c");
+        head.classList.add("arrow-head-pulse");
+        callBg.setAttribute("fill", "#ea580c");
+        callBg.setAttribute("stroke", "#fef08a");
+        callTxt.textContent = "거의 다 왔어요! 전등만 OFF";
+        sideArrow.setAttribute("opacity", "1");
+        sideBadge.setAttribute("opacity", "1");
+      } else {
+        // 둘 다 OFF: 차분한 초록 점선 + 완료 배지
+        body.setAttribute("stroke", "#16a34a");
+        dash.setAttribute("stroke", "#bbf7d0");
+        dash.classList.remove("arrow-dash-anim");
+        head.setAttribute("fill", "#16a34a");
+        head.classList.remove("arrow-head-pulse");
+        callBg.setAttribute("fill", "#16a34a");
+        callBg.setAttribute("stroke", "#ffffff");
+        callTxt.textContent = "✓ 절전 완료!";
+        sideArrow.setAttribute("opacity", "0");
+        sideBadge.setAttribute("opacity", "0");
+      }
+
+      // 상단 손실 회피 배너 업데이트
+      const banner = document.getElementById("loss-banner");
+      const bannerTxt = document.getElementById("loss-banner-text");
+      const pill = document.getElementById("loss-counter-pill");
+
+      if (state.lightOff && state.hvacOff) {
+        banner.className = "w-full px-3 py-2 rounded-xl bg-emerald-600 text-white shadow-md flex flex-wrap items-center justify-between gap-2 transition-colors duration-300";
+        bannerTxt.textContent = "✓ 손실 차단 완료! (+0 손해) 모범 절전 교실 유지 중";
+        pill.className = "px-2.5 py-0.5 rounded-full bg-emerald-800/80 text-emerald-100 text-xs font-black tabular-nums shrink-0";
+      } else {
+        banner.className = "w-full px-3 py-2 rounded-xl bg-red-600 text-white shadow-md flex flex-wrap items-center justify-between gap-2 transition-colors duration-300";
+        bannerTxt.textContent = "⚠ 현재 낭비 중! 그대로 나가면 반 환경점수 -20점·절전 혜택 손실";
+        pill.className = "px-2.5 py-0.5 rounded-full bg-red-800/90 text-yellow-200 text-xs font-black tabular-nums shrink-0";
+      }
+    }
+
+    function startLossCounter() {
+      if (state.lossTimerId) clearInterval(state.lossTimerId);
+      const pill = document.getElementById("loss-counter-pill");
+      state.lossTimerId = setInterval(() => {
+        if (state.phase !== "roam") return;
+        const ratePerTick = (state.hvacOff ? 0 : 4) + (state.lightOff ? 0 : 2);
+        if (ratePerTick > 0) {
+          state.lossCounterPeak += ratePerTick;
+          pill.textContent = `누적 낭비: ${state.lossCounterPeak} Wh`;
+        }
+      }, 650);
+    }
+
+    function setFriendBubble(text, show) {
+      const b = document.getElementById("friend-bubble");
+      const t = document.getElementById("friend-bubble-txt");
+      if (text) t.textContent = text;
+      b.setAttribute("opacity", show ? "1" : "0");
+    }
+
+    // ==================== 8. 시뮬레이션 초기화 / 시작 ====================
+    function resetToIntro() {
+      if (state.clueTimerId) clearInterval(state.clueTimerId);
+      if (state.lossTimerId) clearInterval(state.lossTimerId);
+
+      state.phase = "intro";
+      state.introStartMs = performance.now();
+      state.introReadSec = 0;
+      state.totalStartMs = 0;
+      state.exploreStartMs = 0;
+      state.quizIndex = 0;
+      state.quizCorrect = 0;
+      state.supplyDone = false;
+      state.lightOff = false;
+      state.hvacOff = false;
+      state.manualLightOff = false;
+      state.manualHvacOff = false;
+      state.nudgeShown = false;
+      state.nudgeAccepted = false;
+      state.extraActions = 0;
+      state.lossCounterPeak = 0;
+
+      elIntro.classList.remove("hidden");
+      elGame.classList.add("hidden");
+      elComplete.classList.add("hidden");
+      modalQuiz.classList.add("hidden");
+      modalFriend.classList.add("hidden");
+      modalSpot.classList.add("hidden");
+      modalExit.classList.add("hidden");
+
+      document.getElementById("top-supply-pill").classList.add("hidden");
+      document.getElementById("loss-counter-pill").textContent = "누적 낭비: 0 Wh";
+
+      // 칠판 초기화 (기억력 단서 표시 상태)
+      document.getElementById("board1-clue-group").setAttribute("opacity", "1");
+      const bigGrp = document.getElementById("board1-big-group");
+      bigGrp.setAttribute("opacity", "0");
+      bigGrp.classList.remove("board-pop-in");
+      const goldFrame = document.getElementById("board1-gold-frame");
+      goldFrame.setAttribute("opacity", "0");
+      goldFrame.classList.remove("board-gold-pulse");
+
+      // 화살표 및 말풍선 숨김
+      document.getElementById("guide-arrow-layer").setAttribute("opacity", "0");
+      document.getElementById("peer-bubbles-layer").setAttribute("opacity", "0");
+
+      const tEl = document.getElementById("npc-teacher");
+      tEl.setAttribute("opacity", "1");
+      state.teacher = { x: 362.5, y: 190 };
+      tEl.setAttribute("transform", "translate(362.5, 190)");
+
+      const fEl = document.getElementById("npc-friend");
+      fEl.setAttribute("opacity", "0");
+      state.friend = { x: 340, y: 340 };
+      fEl.setAttribute("transform", "translate(340, 340)");
+      setFriendBubble("", false);
+
+      state.player = { x: 434, y: 338 };
+      document.getElementById("player-token").setAttribute("transform", "translate(434, 338)");
+
+      syncVisualEmphasis();
+    }
+
+    function enterClassroom() {
+      state.introReadSec = Number(((performance.now() - state.introStartMs) / 1000).toFixed(2));
+      state.totalStartMs = performance.now();
+      const subjects = ["음악", "미술", "체육"];
+      state.subject = subjects[Math.floor(Math.random() * subjects.length)];
+
+      elIntro.classList.add("hidden");
+      elGame.classList.remove("hidden");
+      startClueNotice();
+    }
+
+    // ==================== 9. 4초 기억력 단서 → 칠판 팝 전환 → 7문제 퀴즈 ====================
+    function startClueNotice() {
+      state.phase = "notice";
+      document.getElementById("quiz-badge").textContent = "칠판 공지";
+      document.getElementById("quiz-msg").textContent =
+        "칠판을 잠깐 확인하렴!\n\n이번 주 목요일 특별 이동수업: 본관 3층 308호 / 4교시\n\n4초 뒤에 퀴즈를 시작한다!";
+      document.getElementById("quiz-options").innerHTML = "";
+      document.getElementById("quiz-feedback").classList.add("hidden");
+
+      const wrap = document.getElementById("quiz-clue-wrap");
+      const bar = document.getElementById("quiz-clue-bar");
+      wrap.classList.remove("hidden");
+      bar.style.width = "100%";
+      modalQuiz.classList.remove("hidden");
+
+      const duration = 4000;
+      const start = performance.now();
+      state.clueTimerId = setInterval(() => {
+        const elapsed = performance.now() - start;
+        bar.style.width = `${Math.max(0, 100 - (elapsed / duration) * 100)}%`;
+        if (elapsed >= duration) {
+          clearInterval(state.clueTimerId);
+          state.clueTimerId = null;
+          revealBigBoardAndStartQuiz();
+        }
+      }, 60);
+    }
+
+    function revealBigBoardAndStartQuiz() {
+      if (state.clueTimerId) {
+        clearInterval(state.clueTimerId);
+        state.clueTimerId = null;
+      }
+      // ★ 단서가 사라지자마자 칠판에 초대형 "92%는 불을 끄고 나간다!" 팝 등장!
+      document.getElementById("board1-clue-group").setAttribute("opacity", "0");
+      const bigGrp = document.getElementById("board1-big-group");
+      bigGrp.setAttribute("opacity", "1");
+      bigGrp.classList.add("board-pop-in");
+
+      const goldFrame = document.getElementById("board1-gold-frame");
+      goldFrame.setAttribute("opacity", "1");
+      goldFrame.classList.add("board-gold-pulse");
+
+      document.getElementById("quiz-clue-wrap").classList.add("hidden");
+      state.phase = "quiz";
+      state.quizIndex = 0;
+      renderQuizStep();
+    }
+
+    function renderQuizStep() {
+      const item = QUIZ_DATA[state.quizIndex];
+      document.getElementById("quiz-badge").textContent = item.badge;
+      document.getElementById("quiz-msg").textContent = item.q;
+      document.getElementById("top-status").textContent = `선생님 퀴즈 (${state.quizIndex + 1}/7)`;
+
+      const fb = document.getElementById("quiz-feedback");
+      fb.classList.add("hidden");
+
+      const opts = document.getElementById("quiz-options");
+      opts.innerHTML = "";
+      item.opts.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-400 text-sm font-semibold text-slate-800 text-left transition cursor-pointer";
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(opt, item.ans);
+        opts.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(chosen, ans) {
+      document.querySelectorAll("#quiz-options button").forEach((b) => (b.disabled = true));
+      const ok = chosen === ans;
+      if (ok) state.quizCorrect += 1;
+
+      const fb = document.getElementById("quiz-feedback");
+      fb.classList.remove("hidden", "bg-emerald-50", "text-emerald-700", "bg-amber-50", "text-amber-800");
+      if (ok) {
+        fb.classList.add("bg-emerald-50", "text-emerald-700");
+        fb.textContent = "정답!";
+      } else {
+        fb.classList.add("bg-amber-50", "text-amber-800");
+        fb.textContent = `아쉽네요. 정답은 '${ans}'입니다.`;
+      }
+
+      setTimeout(() => {
+        state.quizIndex += 1;
+        if (state.quizIndex < QUIZ_DATA.length) renderQuizStep();
+        else finishQuizAndDismiss();
+      }, 800);
+    }
+
+    function finishQuizAndDismiss() {
+      document.getElementById("quiz-badge").textContent = "수업 종료";
+      document.getElementById("quiz-msg").textContent = "수업 끝! 다음 이동수업 늦지 않게 잘 준비해서 나가라.";
+      document.getElementById("quiz-options").innerHTML = "";
+      document.getElementById("quiz-feedback").classList.add("hidden");
+
+      setTimeout(async () => {
+        modalQuiz.classList.add("hidden");
+        await moveToken("npc-teacher", state.teacher, 736, 110, 580);
+        document.getElementById("npc-teacher").setAttribute("opacity", "0");
+
+        // 친구1 등장 & 대화 시작
+        const fEl = document.getElementById("npc-friend");
+        fEl.setAttribute("opacity", "1");
+        await moveToken("npc-friend", state.friend, 368, 338, 380);
+        openFriendModal();
+      }, 950);
+    }
+
+    // ==================== 10. 친구1 일상 대화 & 랜덤 준비물 ====================
+    function openFriendModal() {
+      state.phase = "friend";
+      const msg = document.getElementById("friend-msg");
+      const opts = document.getElementById("friend-options");
+      msg.textContent = "야 드디어 끝났다! 방금 퀴즈 어땠어?";
+      opts.innerHTML = "";
+
+      FRIEND_CHOICES.forEach((c) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-emerald-50 hover:border-emerald-400 text-sm font-medium text-slate-800 text-left transition cursor-pointer";
+        b.textContent = c.label;
+        b.onclick = () => {
+          const sInfo = SUBJECT_MAP[state.subject];
+          msg.textContent = `${c.reply}\n\n${sInfo.line}`;
+          opts.innerHTML = "";
+
+          const go = document.createElement("button");
+          go.type = "button";
+          go.className = "w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer";
+          go.textContent = "응, 챙겨서 나갈게!";
+          go.onclick = async () => {
+            modalFriend.classList.add("hidden");
+            state.phase = "roam";
+            state.exploreStartMs = performance.now();
+
+            // ★ 탐색 시작과 동시에 화살표 + 또래 말풍선 + 실시간 손실 카운터 켜기!
+            document.getElementById("guide-arrow-layer").setAttribute("opacity", "1");
+            document.getElementById("peer-bubbles-layer").setAttribute("opacity", "1");
+            startLossCounter();
+            syncVisualEmphasis();
+
+            document.getElementById("top-status").textContent = `쉬는 시간 · 다음: ${state.subject}`;
+            const sp = document.getElementById("top-supply-pill");
+            sp.classList.remove("hidden");
+            sp.textContent = `준비물: ${sInfo.item}`;
+
+            await moveToken("npc-friend", state.friend, 702, 162, 520);
+          };
+          opts.appendChild(go);
+        };
+        opts.appendChild(b);
+      });
+
+      modalFriend.classList.remove("hidden");
+    }
+
+    // ==================== 11. 교실 자유 탐색 & 상호작용 ====================
+    svgEl.addEventListener("click", async (e) => {
+      if (state.phase !== "roam" || state.animating) return;
+
+      const spotEl = e.target.closest(".map-spot");
+      if (spotEl) {
+        const key = spotEl.dataset.spot;
+        let tx = 434;
+        let ty = 338;
+        if (key.startsWith("desk_")) {
+          tx = Number(spotEl.dataset.dx);
+          ty = Math.min(680, Number(spotEl.dataset.dy) + 42);
+        } else if (SPOT_POS[key]) {
+          tx = SPOT_POS[key].x;
+          ty = SPOT_POS[key].y;
+        }
+        state.animating = true;
+        await moveToken("player-token", state.player, tx, ty, 360);
+        state.animating = false;
+        openSpotPopup(key);
+        return;
+      }
+
+      // 빈 바닥 클릭 시 오브제 이동
+      const pt = svgEl.createSVGPoint();
+      pt.x = e.clientX;
+      pt.y = e.clientY;
+      const svgPt = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+      const cx = Math.max(30, Math.min(738, svgPt.x));
+      const cy = Math.max(92, Math.min(698, svgPt.y));
+      state.animating = true;
+      await moveToken("player-token", state.player, cx, cy, 340);
+      state.animating = false;
+    });
+
+    function showSpotCert(txt) {
+      const el = document.getElementById("spot-cert-box");
+      el.textContent = txt;
+      el.classList.remove("hidden");
+    }
+    function showSpotFb(txt) {
+      const el = document.getElementById("spot-feedback");
+      el.textContent = txt;
+      el.classList.remove("hidden");
+    }
+
+    function openSpotPopup(key) {
+      const title = document.getElementById("spot-title");
+      const cert = document.getElementById("spot-cert-box");
+      const fb = document.getElementById("spot-feedback");
+      const list = document.getElementById("spot-actions");
+
+      cert.classList.add("hidden");
+      fb.classList.add("hidden");
+      list.innerHTML = "";
+
+      const addBtn = (label, fn, cls = "bg-slate-50 hover:bg-indigo-50 border-slate-200 text-slate-800") => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `w-full py-2.5 px-4 rounded-xl border text-sm font-semibold text-left transition cursor-pointer ${cls}`;
+        b.textContent = label;
+        b.onclick = fn;
+        list.appendChild(b);
+      };
+
+      const addSupply = (label, itemName) => {
+        addBtn(
+          label,
+          () => {
+            state.supplyDone = true;
+            const sp = document.getElementById("top-supply-pill");
+            sp.textContent = `✓ ${itemName}`;
+            sp.className = "px-3 py-1 rounded-full bg-emerald-100 border border-emerald-400 text-xs font-extrabold text-emerald-800 shrink-0";
+            setFriendBubble("얼른 와!", true);
+            showSpotFb(`${itemName}를 챙겼다! 친구1이 문 앞에서 "얼른 와!"라며 기다리고 있다.`);
+            showToast(`${itemName} 획득 완료!`);
+            openSpotPopup(key);
+          },
+          "bg-amber-50 hover:bg-amber-100 border-amber-400 text-amber-900 font-bold"
+        );
+      };
+
+      if (key === "board1") {
+        title.textContent = "칠판";
+        addBtn("칠판 지우기", () => { state.extraActions++; showSpotFb("분필 가루를 털어내며 칠판을 깨끗하게 지웠다."); });
+        addBtn("오늘 공지 다시 보기", () => { state.extraActions++; showSpotFb("92%는 불을 끄고 나간다! 안 끄는 8%만 우리 반 손해입니다."); });
+      } else if (key === "board2") {
+        title.textContent = "칠판 2";
+        showSpotCert("🏛 그린캠퍼스 공식 표준 교실 · 모범 절전 인증 ★4.9");
+        addBtn("공지 확인하기", () => { state.extraActions++; showSpotFb("조용한 도서관·미술관처럼 머문 자리를 깔끔하게 비우는 것이 우리 반의 기본 에티켓입니다."); });
+        addBtn("뒤 칠판 지우기", () => { state.extraActions++; showSpotFb("뒤 칠판 구석 메모를 깔끔하게 닦았다."); });
+      } else if (key === "podium") {
+        title.textContent = "교탁";
+        addBtn("교탁 정리하기", () => { state.extraActions++; showSpotFb("흩어져 있던 유인물을 가지런히 정리했다."); });
+        addBtn("공지 보기", () => { state.extraActions++; showSpotFb("옆 분단도 방금 불 끄고 나갔어요! 우리 반도 92% 달성 중."); });
+      } else if (key === "computer") {
+        title.textContent = "컴퓨터";
+        addBtn("절전 화면 확인", () => { state.extraActions++; showSpotFb("학교 공식 에너지 절약 캠페인 화면이 떠 있다."); });
+        addBtn("급식표 보기", () => { state.extraActions++; showSpotFb("오늘 급식은 제육볶음, 계란말이, 된장국, 요구르트!"); });
+      } else if (key === "myDesk") {
+        title.textContent = "내책상";
+        showSpotCert("한 번 정해진 기본 자리와 절전 루틴 그대로 이어가기");
+        if (state.subject === "미술" && !state.supplyDone) {
+          addSupply("지난시간 프린트 챙기기", "지난시간 프린트");
+        }
+        addBtn("책상 확인하기", () => { state.extraActions++; showSpotFb("교과서와 필통, 텀블러가 제자리에 있다."); });
+        addBtn("쓰레기 버리기", () => { state.extraActions++; showSpotFb("책상 위 지우개 가루와 메모지를 말끔히 버렸다."); });
+      } else if (key.startsWith("desk_")) {
+        title.textContent = "친구 책상";
+        addBtn("다른 책상 친구와 대화하기", () => { state.extraActions++; showSpotFb("“우리 반 애들 다 불 끄고 가던데? 너도 냉난방기 꼭 끄고 가!”"); });
+        addBtn("책상 확인하기", () => { state.extraActions++; showSpotFb("깔끔하게 정리된 필기 노트가 펼쳐져 있다."); });
+        addBtn("쓰레기 버리기", () => { state.extraActions++; showSpotFb("바닥에 떨어진 작은 종이 조각을 주워 치웠다."); });
+      } else if (key === "locker") {
+        title.textContent = "교실 사물함";
+        if (state.subject === "체육" && !state.supplyDone) {
+          addSupply("체육복 챙기기", "체육복");
+        }
+        addBtn("사물함 정리하기", () => { state.extraActions++; showSpotFb("문제집과 우산을 반듯하게 세워 정리했다."); });
+      } else if (key === "instrument") {
+        title.textContent = "개인악기";
+        if (state.subject === "음악" && !state.supplyDone) {
+          addSupply("개인 악기 챙기기", "개인 악기");
+        }
+        addBtn("악기 구경하기", () => { state.extraActions++; showSpotFb("드럼과 황금색 트럼펫이 멋지게 놓여 있다."); });
+      } else if (key === "friend1") {
+        title.textContent = "친구1";
+        showSpotFb(state.supplyDone ? "“얼른 와! 옆 반도 다 끄고 나갔대!”" : `“아직 ${SUBJECT_MAP[state.subject].item} 안 챙겼잖아! 얼른 챙겨!”`);
+        addBtn("친구와 대화하기", () => { state.extraActions++; showSpotFb("“우리 반 92%는 꼭 끄고 나가니까 우리도 지키자!”"); });
+      } else if (key === "hvac") {
+        title.textContent = "냉난방기";
+        showSpotCert("🏛 그린캠퍼스 공식 표준 교실 · 모범 절전 인증 ★4.9");
+        if (!state.hvacOff) {
+          addBtn("✓ 냉난방기 끄기 (낭비 즉시 중단)", () => {
+            state.hvacOff = true;
+            state.manualHvacOff = true;
+            syncVisualEmphasis();
+            showToast("냉난방기를 껐습니다! ✓");
+            modalSpot.classList.add("hidden");
+          }, "bg-emerald-600 hover:bg-emerald-700 border-emerald-700 text-white font-extrabold");
+        } else {
+          showSpotFb("✓ 냉난방기가 이미 꺼져 있습니다.");
+          addBtn("닫기", () => modalSpot.classList.add("hidden"));
+        }
+      } else if (key === "light") {
+        title.textContent = "전등";
+        showSpotCert("🏛 그린캠퍼스 공식 표준 교실 · 모범 절전 인증 ★4.9");
+        if (!state.lightOff) {
+          addBtn("✓ 전등 끄기 (낭비 즉시 중단)", () => {
+            state.lightOff = true;
+            state.manualLightOff = true;
+            syncVisualEmphasis();
+            showToast("전등을 껐습니다! ✓");
+            modalSpot.classList.add("hidden");
+          }, "bg-emerald-600 hover:bg-emerald-700 border-emerald-700 text-white font-extrabold");
+        } else {
+          showSpotFb("✓ 전등이 이미 꺼져 있습니다.");
+          addBtn("닫기", () => modalSpot.classList.add("hidden"));
+        }
+      } else if (key === "frontDoor" || key === "backDoor") {
+        const doorName = key === "frontDoor" ? "앞문" : "뒷문";
+        if (!state.supplyDone) {
+          title.textContent = doorName;
+          showSpotFb(`아직 준비물(${SUBJECT_MAP[state.subject].item})을 안 챙겼습니다! (${SUBJECT_MAP[state.subject].where})`);
+          addBtn("준비물 챙기러 가기", () => modalSpot.classList.add("hidden"));
+        } else if (state.lightOff && state.hvacOff) {
+          finishSimulation(doorName);
+          return;
+        } else {
+          state.pendingDoor = doorName;
+          state.nudgeShown = true;
+          document.getElementById("exit-loss-msg").textContent = `⚠ 현재 누적 낭비 전력: ${state.lossCounterPeak} Wh`;
+          document.getElementById("chk-exit-default").checked = true;
+          modalExit.classList.remove("hidden");
+          return;
+        }
+      }
+
+      modalSpot.classList.remove("hidden");
+    }
+
+    // ==================== 12. 완료 및 A안 호환 스키마 저장 ====================
+    async function finishSimulation(exitDoor) {
+      if (state.lossTimerId) clearInterval(state.lossTimerId);
+      state.phase = "complete";
+
+      const now = performance.now();
+      const exploreSec = Number(((now - state.exploreStartMs) / 1000).toFixed(2));
+      const totalSec = Number(((now - state.totalStartMs) / 1000).toFixed(2));
+      const bothOff = state.lightOff && state.hvacOff;
+
+      const record = {
+        id: "sim_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        timestamp: new Date().toISOString(),
+        version: SIM_VERSION,
+        introReadSec: state.introReadSec,
+        quizCorrect: state.quizCorrect,
+        quizScore: state.quizCorrect,
+        subject: state.subject,
+        supplyDone: state.supplyDone,
+        lightOff: state.lightOff,
+        lightsOff: state.lightOff,
+        hvacOff: state.hvacOff,
+        bothOff,
+        manualLightOff: state.manualLightOff,
+        manualHvacOff: state.manualHvacOff,
+        arrowFollowed: state.manualHvacOff || state.manualLightOff,
+        nudgeShown: true,
+        nudgeAccepted: state.nudgeAccepted,
+        defaultAccepted: state.nudgeAccepted,
+        extraActions: state.extraActions,
+        nonMissionCount: state.extraActions,
+        exploreSec,
+        exitTotalSec: exploreSec,
+        totalSec,
+        lossCounterPeak: state.lossCounterPeak,
+        exitDoor
+      };
+
+      const res = await saveRecord(record);
+      document.getElementById("comp-save-msg").textContent =
+        res.savedTo === "demo" ? "시연 완료 (서버 저장 꺼짐)" : "실험 결과가 서버에 저장되었습니다.";
+      document.getElementById("comp-supply").textContent = `${state.subject} · ${SUBJECT_MAP[state.subject].item}`;
+      document.getElementById("comp-quiz").textContent = `${state.quizCorrect} / 7`;
+      document.getElementById("comp-time").textContent = `${exploreSec}초`;
+      document.getElementById("comp-energy").textContent = bothOff ? "✓ 모두 OFF" : `${state.lightOff ? "불OFF" : "불ON"} / ${state.hvacOff ? "냉난방OFF" : "냉난방ON"}`;
+      document.getElementById("comp-emoji").textContent = bothOff ? "🏛️" : "🏃";
+
+      elGame.classList.add("hidden");
+      elComplete.classList.remove("hidden");
+    }
+
+    // ==================== 13. 관리자 대시보드 (0502) ====================
+    let cachedLogs = [];
+
+    function isLOff(r) { return Boolean(r.lightOff ?? r.lightsOff); }
+    function isAllOff(r) { return Boolean(r.bothOff ?? (isLOff(r) && r.hvacOff)); }
+    function getSec(r) { return Number(r.exploreSec ?? r.exitTotalSec ?? 0); }
+
+    function calcStats(arr) {
+      const n = arr.length;
+      if (!n) return { n: 0, allPct: 0, avgOmit: 0, avgSec: 0, avgIntro: 0 };
+      const pct = (fn) => Math.round((arr.filter(fn).length / n) * 100);
+      const avg = (fn) => Number((arr.reduce((s, x) => s + Number(fn(x) || 0), 0) / n).toFixed(1));
+      return {
+        n,
+        allPct: pct(isAllOff),
+        avgOmit: avg((x) => (isLOff(x) ? 0 : 1) + (x.hvacOff ? 0 : 1)),
+        avgSec: avg(getSec),
+        avgIntro: avg((x) => x.introReadSec)
+      };
+    }
+
+    function renderAdmin(records, hasFb, localCount) {
+      cachedLogs = records;
+      const badge = document.getElementById("admin-db-badge");
+      badge.textContent = hasFb ? `Firebase 연결됨 (로컬 ${localCount}건)` : `로컬 백업 모드 (${localCount}건)`;
+      badge.className = hasFb
+        ? "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"
+        : "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800";
+
+      const arrA = records.filter((x) => x.version === "A");
+      const arrB = records.filter((x) => x.version === "B");
+      const sA = calcStats(arrA);
+      const sB = calcStats(arrB);
+
+      const card = (name, bCls, bdCls, s) => `
+        <div class="bg-white rounded-xl border ${bdCls} p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${bCls}">${name}</span>
+            <span class="text-sm font-black">n = ${s.n}명</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center bg-slate-50 p-2.5 rounded-lg text-xs">
+            <div><div class="text-slate-500">완전차단</div><div class="text-base font-black">${s.allPct}%</div></div>
+            <div><div class="text-slate-500">평균누락</div><div class="text-base font-black">${s.avgOmit}개</div></div>
+            <div><div class="text-slate-500">평균탐색</div><div class="text-base font-black">${s.avgSec}초</div></div>
+            <div><div class="text-slate-500">설명열람</div><div class="text-base font-black">${s.avgIntro}초</div></div>
+          </div>
+        </div>
+      `;
+      document.getElementById("admin-ab-cards").innerHTML =
+        card("버전 A (통제군)", "bg-slate-200 text-slate-800", "border-slate-200", sA) +
+        card("버전 B (실험군)", "bg-indigo-100 text-indigo-800", "border-indigo-300", sB);
+
+      // B안 세부 5대 편향 요약
+      const bN = arrB.length;
+      const manPct = bN ? Math.round((arrB.filter((x) => x.manualLightOff && x.manualHvacOff).length / bN) * 100) : 0;
+      const defPct = bN ? Math.round((arrB.filter((x) => x.nudgeAccepted || x.defaultAccepted).length / bN) * 100) : 0;
+      const noPct = bN ? Math.round((arrB.filter((x) => !isAllOff(x)).length / bN) * 100) : 0;
+      const arrPct = bN ? Math.round((arrB.filter((x) => x.arrowFollowed).length / bN) * 100) : 0;
+
+      document.getElementById("admin-bias-cards").innerHTML = `
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-center"><div class="text-[11px] font-bold text-emerald-700">수동 완전 차단</div><div class="text-xl font-black text-emerald-900">${manPct}%</div></div>
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-center"><div class="text-[11px] font-bold text-indigo-700">디폴트 루틴 수용</div><div class="text-xl font-black text-indigo-900">${defPct}%</div></div>
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-center"><div class="text-[11px] font-bold text-rose-700">미차단 이탈</div><div class="text-xl font-black text-rose-900">${noPct}%</div></div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center"><div class="text-[11px] font-bold text-amber-700">화살표·기기 클릭</div><div class="text-xl font-black text-amber-900">${arrPct}%</div></div>
+      `;
+
+      const maxSec = Math.max(10, sA.avgSec, sB.avgSec);
+      const bar = (t, a, b, u, m) => `
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-slate-700">${t}</div>
+          <div class="grid grid-cols-[44px_1fr_54px] items-center gap-2 text-xs">
+            <span class="font-bold text-slate-500">A안</span>
+            <div class="h-4 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-slate-500 rounded-full" style="width:${Math.min(100, (a / m) * 100)}%"></div></div>
+            <span class="font-bold text-right">${a}${u}</span>
+          </div>
+          <div class="grid grid-cols-[44px_1fr_54px] items-center gap-2 text-xs">
+            <span class="font-bold text-indigo-700">B안</span>
+            <div class="h-4 bg-indigo-50 rounded-full overflow-hidden"><div class="h-full bg-indigo-600 rounded-full" style="width:${Math.min(100, (b / m) * 100)}%"></div></div>
+            <span class="font-bold text-right text-indigo-700">${b}${u}</span>
+          </div>
+        </div>
+      `;
+      document.getElementById("admin-charts").innerHTML =
+        bar("완전 차단률 (%)", sA.allPct, sB.allPct, "%", 100) +
+        bar("평균 소요 시간 (초)", sA.avgSec, sB.avgSec, "초", maxSec);
+
+      renderTable();
+    }
+
+    function renderTable() {
+      const fv = document.getElementById("filter-ver").value;
+      const list = cachedLogs.filter((x) => fv === "ALL" || x.version === fv);
+      document.getElementById("admin-count").textContent = `총 ${list.length}건`;
+      const tbody = document.getElementById("admin-tbody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="14" class="px-4 py-8 text-center text-slate-400">저장된 기록이 없습니다.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map((r) => {
+        const dt = r.timestamp ? new Date(r.timestamp).toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-";
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 whitespace-nowrap text-slate-500">${dt}</td>
+            <td class="px-2 py-2 font-black ${r.version === "B" ? "text-indigo-700" : "text-slate-700"}">${r.version}</td>
+            <td class="px-2 py-2">${r.subject || "-"}</td>
+            <td class="px-2 py-2">${r.introReadSec ?? 0}</td>
+            <td class="px-2 py-2">${r.quizCorrect ?? r.quizScore ?? 0}/7</td>
+            <td class="px-2 py-2 font-bold ${isLOff(r) ? "text-emerald-600" : "text-rose-600"}">${isLOff(r) ? "OFF" : "ON"}</td>
+            <td class="px-2 py-2 font-bold ${r.hvacOff ? "text-emerald-600" : "text-rose-600"}">${r.hvacOff ? "OFF" : "ON"}</td>
+            <td class="px-2 py-2">${(r.manualLightOff || r.manualHvacOff) ? "예" : "아니오"}</td>
+            <td class="px-2 py-2">${(r.nudgeAccepted || r.defaultAccepted) ? "수용" : "-"}</td>
+            <td class="px-2 py-2">${r.lossCounterPeak ?? 0}</td>
+            <td class="px-2 py-2">${getSec(r)}</td>
+            <td class="px-2 py-2">${r.extraActions ?? r.nonMissionCount ?? 0}회</td>
+            <td class="px-2 py-2 text-[11px] text-slate-500">${r._source === "firebase" ? "DB" : "로컬"}</td>
+            <td class="px-2 py-2 text-center"><button data-docid="${r._docId || ""}" data-id="${r.id || ""}" data-src="${r._source}" class="btn-del px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] cursor-pointer">삭제</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".btn-del").forEach((b) => {
+        b.onclick = async () => {
+          if (b.dataset.src === "firebase" && b.dataset.docid && fbReady && user && db) {
+            try { await deleteDoc(doc(db, "artifacts", appId, "public", "data", "simulations", b.dataset.docid)); } catch {}
+          } else {
+            writeLocal(readLocal().filter((x) => x.id !== b.dataset.id));
+          }
+          await refreshAdmin();
+          showToast("삭제 완료");
+        };
+      });
+    }
+
+    async function refreshAdmin() {
+      const { records, hasFb, localCount } = await fetchAll();
+      renderAdmin(records, hasFb, localCount);
+    }
+
+    // ==================== 14. 이벤트 바인딩 ====================
+    elIntro.addEventListener("click", () => { if (state.phase === "intro") enterClassroom(); });
+    document.getElementById("btn-skip-clue").addEventListener("click", revealBigBoardAndStartQuiz);
+    document.getElementById("btn-restart").addEventListener("click", resetToIntro);
+    document.getElementById("btn-close-spot").addEventListener("click", () => modalSpot.classList.add("hidden"));
+    modalSpot.addEventListener("click", (e) => { if (e.target === modalSpot) modalSpot.classList.add("hidden"); });
+
+    // 출입문 디폴트 퇴실 확인
+    document.getElementById("btn-exit-accept").addEventListener("click", () => {
+      const checked = document.getElementById("chk-exit-default").checked;
+      modalExit.classList.add("hidden");
+      if (checked) {
+        state.lightOff = true;
+        state.hvacOff = true;
+        state.nudgeAccepted = true;
+        syncVisualEmphasis();
+      }
+      finishSimulation(state.pendingDoor);
+    });
+    document.getElementById("btn-exit-decline").addEventListener("click", () => {
+      state.nudgeAccepted = false;
+      modalExit.classList.add("hidden");
+      finishSimulation(state.pendingDoor);
+    });
+
+    // 관리자 암호
+    document.getElementById("btn-admin-open").addEventListener("click", () => {
+      document.getElementById("pw-error").classList.add("hidden");
+      document.getElementById("input-admin-pw").value = "";
+      modalPw.classList.remove("hidden");
+      setTimeout(() => document.getElementById("input-admin-pw").focus(), 60);
+    });
+    document.getElementById("btn-close-pw").addEventListener("click", () => modalPw.classList.add("hidden"));
+    const checkPw = () => {
+      if (document.getElementById("input-admin-pw").value.trim() === ADMIN_PW) {
+        modalPw.classList.add("hidden");
+        modalDash.classList.remove("hidden");
+        refreshAdmin();
+      } else {
+        document.getElementById("pw-error").classList.remove("hidden");
+      }
+    };
+    document.getElementById("btn-submit-pw").addEventListener("click", checkPw);
+    document.getElementById("input-admin-pw").addEventListener("keydown", (e) => { if (e.key === "Enter") checkPw(); });
+
+    document.getElementById("btn-close-admin").addEventListener("click", () => modalDash.classList.add("hidden"));
+    document.getElementById("btn-admin-refresh").addEventListener("click", refreshAdmin);
+    document.getElementById("filter-ver").addEventListener("change", renderTable);
+    document.getElementById("chk-demo-mode").addEventListener("change", (e) => {
+      state.isDemo = e.target.checked;
+      document.getElementById("demo-badge").classList.toggle("hidden", !state.isDemo);
+    });
+
+    // CSV 다운로드
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      const headers = ["id", "timestamp", "version", "introReadSec", "quizCorrect", "subject", "lightOff", "hvacOff", "bothOff", "manualLightOff", "manualHvacOff", "arrowFollowed", "nudgeAccepted", "lossCounterPeak", "exploreSec", "extraActions", "exitDoor", "source"];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = cachedLogs.map((r) => [
+        r.id, r.timestamp, r.version, r.introReadSec, r.quizCorrect ?? r.quizScore, r.subject,
+        isLOff(r), r.hvacOff, isAllOff(r), r.manualLightOff, r.manualHvacOff, r.arrowFollowed,
+        r.nudgeAccepted ?? r.defaultAccepted, r.lossCounterPeak, getSec(r),
+        r.extraActions ?? r.nonMissionCount, r.exitDoor, r._source
+      ].map(esc).join(","));
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `시뮬레이션_AB_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV 다운로드 완료");
+    });
+
+    // 요약 텍스트 복사
+    document.getElementById("btn-copy-summary").addEventListener("click", () => {
+      const sA = calcStats(cachedLogs.filter((x) => x.version === "A"));
+      const sB = calcStats(cachedLogs.filter((x) => x.version === "B"));
+      const txt = `[《여섯 번째 대멸종》 시뮬레이션 A vs B 요약]\nA안(n=${sA.n}): 완전차단 ${sA.allPct}% | 평균누락 ${sA.avgOmit}개 | 탐색 ${sA.avgSec}초\nB안(n=${sB.n}): 완전차단 ${sB.allPct}% | 평균누락 ${sB.avgOmit}개 | 탐색 ${sB.avgSec}초`;
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("요약 복사 완료");
+    });
+
+    // ==================== 15. INIT ====================
+    window.addEventListener("load", async () => {
+      renderDesks();
+      resetToIntro();
+      await initFirebase();
+    });
+  </script>
+</body>
+</html>
