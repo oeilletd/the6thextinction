@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>《여섯 번째 대멸종》 후속 활동 시뮬레이션</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Gaegu (hand-drawn feel for classroom labels) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #f4f6f8;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .font-hand {
+      font-family: 'Gaegu', 'Noto Sans KR', cursive, sans-serif;
+    }
+
+    /* Deliberately dense, plain, un-highlighted wall of text for the intro screen */
+    .dense-intro-text {
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #525b66;
+      font-weight: 400;
+      text-align: justify;
+      word-break: break-all;
+      letter-spacing: -0.015em;
+    }
+    @media (min-width: 640px) {
+      .dense-intro-text {
+        font-size: 13px;
+        line-height: 1.55;
+      }
+    }
+
+    /* Subtle organic hover/active states for classroom SVG hotspots */
+    .map-spot {
+      cursor: pointer;
+      transition: filter 0.14s ease;
+    }
+    .map-spot:hover {
+      filter: brightness(0.96);
+    }
+    .map-spot:active {
+      filter: brightness(0.90);
+    }
+
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    .animate-modal-pop {
+      animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Subtle Top-Right Admin Trigger Button -->
+  <button
+    id="btn-admin-trigger"
+    type="button"
+    class="fixed top-2.5 right-2.5 z-50 px-2.5 py-1.5 rounded-lg bg-white/90 hover:bg-white border border-slate-300 shadow-xs text-[11px] font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1 transition cursor-pointer"
+    aria-label="관리자 데이터 열기"
+  >
+    <span>🔒</span>
+    <span>관리자</span>
+  </button>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900/90 text-white text-xs sm:text-sm font-medium shadow-lg pointer-events-none whitespace-nowrap"
+  ></div>
+
+  <!-- ==================== 1. INTRO SCREEN (Un-highlighted Dense Text) ==================== -->
+  <section
+    id="screen-intro"
+    class="min-h-screen w-full bg-[#f8f9fa] flex flex-col justify-between px-4 sm:px-8 pt-12 pb-6 cursor-pointer select-none"
+    role="button"
+    tabindex="0"
+    aria-label="화면을 한 번 터치하면 시작합니다."
+  >
+    <div class="max-w-4xl mx-auto w-full bg-white border border-slate-200 p-5 sm:p-8">
+      <p class="dense-intro-text">
+        본 활동은 엘리자베스 콜버트의 저서 여섯 번째 대멸종을 읽고 난 뒤 진행하는 후속 활동 시뮬레이션이며, 일상생활 속에서 학생들이 환경을 지키기 위해 실제로 어떻게 행동하는지에 대해 탐구하려는 목적을 가지고 제작되었습니다. 이 시뮬레이션에서 다루는 교실 내 전등 끄기와 냉난방기 끄기 행동은 단순한 생활 수칙이나 개인의 습관 차원을 넘어 현대 사회의 전력 생산 구조와 지구 생태계 전반의 변화가 어떻게 긴밀하게 맞물려 있는지를 이해하는 출발점에 해당합니다. 현재 우리나라를 비롯한 전 세계의 상당수 전력 생산 시스템은 여전히 석탄과 액화천연가스 등 화석연료의 연소에 의존하고 있으며, 학교 건물과 각 교실에서 소비되는 조명 전력 및 냉난방 전력 역시 이러한 중앙 집중식 발전소에서 생산되어 송전망을 거쳐 공급됩니다. 따라서 수업이 종료되고 교실이 비어 있는 시간 동안 전등이나 냉난방기가 켜진 채로 방치되면 그 시간만큼 불필요한 전력 부하가 발전소에 누적되고, 발전소는 해당 수요를 맞추기 위해 추가적인 화석연료를 연소시켜 대기 중으로 이산화탄소와 메테인 및 아산화질소와 같은 온실가스를 지속적으로 배출하게 됩니다. 대기 중에 축적된 이산화탄소는 지표면에서 우주로 방출되는 적외선 복사에너지를 흡수하고 다시 지표 방향으로 재방출함으로써 지구의 복사평형을 교란하고 온실효과를 심화시키며, 그 결과 지구 평균 기온이 상승하는 지구온난화 현상이 가속화됩니다. 이와 동시에 대기 중 이산화탄소의 약 삼분의 일가량은 해양 표면으로 용해되어 물 분자와 반응하면서 탄산을 생성하고 수소 이온 농도를 증가시켜 바닷물의 수소이온농도지수를 낮추는 해양 산성화를 유발하는데, 이러한 해양 산성화와 해수면 수온 상승은 탄산칼슘 골격을 형성해야 하는 조초산호와 각종 패류 및 플랑크톤의 석회화 작용을 저해하여 산호초 백화 현상과 군락 붕괴로 이어지게 됩니다. 전 세계 해양 생물종의 상당수가 산호초를 서식지와 산란지 및 먹이망의 기반으로 삼고 있기 때문에 해양 기반 생태계의 붕괴는 곧바로 연쇄적인 생물다양성 감소로 확산되며, 육상 생태계 역시 기온 상승과 강수 패턴의 변화, 극단적 기상 현상의 빈도 증가로 인해 기존 서식지가 파편화되거나 소멸되는 심각한 압력을 받게 됩니다. 과거 지질시대에 발생했던 다섯 차례의 대멸종이 수십만 년에서 수백만 년에 걸친 자연적 기후 변동이나 소행성 충돌 및 대규모 화산 폭발과 같은 외부 요인으로 인해 진행되었던 것과 달리, 현재 진행 중인 여섯 번째 대멸종은 인간이라는 단일 생물종의 산업 활동과 에너지 소비로 인해 환경 변화 속도가 생물이 자연선택과 유전적 변이를 통해 적응할 수 있는 진화 속도를 훨씬 앞지른다는 점에서 근본적인 차이를 지닙니다. 특히 학교와 같은 공공 다중이용시설에서 냉난방기가 차지하는 전력 소비 비중은 계절에 따라 전체 건물 에너지 사용량의 절반 이상에 달할 수 있으며, 사용하지 않는 조명 기구에서 발생하는 전력 소모와 대기전력 또한 한 학급 단위에서는 사소해 보일 수 있으나 전체 학교와 지역사회 및 국가 단위로 누적될 경우 막대한 규모의 탄소 배출량 증가로 직결됩니다. 개인이 교실을 나서기 전 전등 스위치를 내리고 냉난방기 가동을 중단하는 행동은 비록 한 번의 실천으로 지구 전체의 기온 상승을 즉각 멈출 수는 없지만, 반복되는 일상 속의 작은 에너지 절감 행동이 집단적으로 축적될 때 발전소의 첨두 부하를 완화하고 온실가스 누적 배출량을 줄이며 궁극적으로 서식지 파괴 속도와 생물다양성 손실 압력을 늦추는 데 실질적으로 기여하게 됩니다. 또한 이러한 환경 행동의 중요성을 단순히 지식으로만 인지하는 것을 넘어 실제 생활 공간에서 어떠한 조건과 맥락 속에서 행동으로 이어지거나 누락되는지를 살펴보는 과정은, 환경 문제 해결이 단순히 개인의 도덕적 다짐이나 일방적인 정보 전달만으로 완성되지 않으며 구체적인 선택 상황에서의 주의력 분산과 습관적 행동 양식 및 공간적 환경 조건이 복합적으로 작용한다는 점을 이해하는 데에도 의미를 가집니다. 본 시뮬레이션은 실제 이동수업 전후의 교실 환경을 바탕으로 구성되었으며, 참여자는 잠시 후 교실 내부에 입장하여 일상적인 수업 마무리 과정과 이동수업 준비 상황을 자유롭게 경험하게 됩니다.
+      </p>
+    </div>
+
+    <div class="max-w-4xl mx-auto w-full text-center pt-5">
+      <p class="text-[11px] sm:text-xs text-slate-400">화면을 한 번 터치하면 시작합니다.</p>
+    </div>
+  </section>
+
+  <!-- ==================== 2. CLASSROOM SIMULATION SCREEN ==================== -->
+  <section id="screen-game" class="hidden min-h-screen w-full flex flex-col items-center justify-between bg-[#eef1f4] px-2 sm:px-4 pt-2 pb-3">
+    <!-- Minimal Neutral Header (NO live ON/OFF status chips, NO reminders) -->
+    <div class="w-full max-w-[740px] pr-20 mb-2 space-y-1">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-xs sm:text-sm font-bold text-slate-700 truncate">
+          《여섯 번째 대멸종》 후속 활동 시뮬레이션
+        </div>
+        <div id="supply-badge" class="hidden px-2.5 py-1 rounded-full bg-white border border-slate-300 text-xs font-semibold text-slate-700 shrink-0">
+          챙길 것: 확인 중
+        </div>
+      </div>
+      <!-- Control Variable: Subtle passive text strip (responsibility diffusion) -->
+      <div class="text-[11px] text-slate-400 leading-tight">
+        오늘의 학급 에너지 지킴이: 1명 지정됨
+      </div>
+    </div>
+
+    <!-- Faithful Goodnotes Grid-Paper Classroom SVG Map -->
+    <div class="w-full max-w-[700px] flex-1 flex items-center justify-center">
+      <div class="w-full bg-white rounded-xl shadow-md border border-slate-300 overflow-hidden relative">
+        <svg
+          id="classroom-svg"
+          viewBox="0 0 1000 980"
+          class="w-full h-auto block select-none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <!-- Crisp square grid paper -->
+            <pattern id="paper-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+              <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#dce3ec" stroke-width="1.25" />
+            </pattern>
+            <!-- Locker subtle grid texture -->
+            <pattern id="locker-texture" width="34" height="39" patternUnits="userSpaceOnUse">
+              <path d="M 34 0 L 0 0 0 39" fill="none" stroke="#8e7248" stroke-width="1" opacity="0.4" />
+            </pattern>
+            <!-- Soft token shadow -->
+            <filter id="token-shadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.26" />
+            </filter>
+          </defs>
+
+          <!-- Grid Paper Background -->
+          <rect x="0" y="0" width="1000" height="980" fill="#ffffff" />
+          <rect x="0" y="0" width="1000" height="980" fill="url(#paper-grid)" />
+
+          <!-- Subtle ambient darkness when lights are turned OFF -->
+          <rect id="room-dim-layer" x="0" y="0" width="1000" height="980" fill="#0f172a" opacity="0" pointer-events="none" style="transition: opacity 0.35s ease;" />
+
+          <!-- Outer Classroom Wall -->
+          <rect x="3" y="3" width="994" height="974" rx="4" fill="none" stroke="#1e293b" stroke-width="4" />
+
+          <!-- Top-Left: 컴퓨터 -->
+          <g class="map-spot" data-spot="computer">
+            <rect x="12" y="14" width="148" height="178" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3.5" />
+            <text x="86" y="112" text-anchor="middle" class="font-hand" font-size="34" font-weight="700" fill="#1e293b">컴퓨터</text>
+          </g>
+
+          <!-- Top-Center: 칠판 -->
+          <g class="map-spot" data-spot="board1">
+            <rect x="240" y="10" width="468" height="82" rx="6" fill="#82b384" stroke="#1e293b" stroke-width="3.5" />
+            <text id="board1-title" x="474" y="61" text-anchor="middle" class="font-hand" font-size="40" font-weight="700" fill="#1e293b">칠판</text>
+            <!-- Memory clue text shown briefly before Q1 -->
+            <text id="board1-notice" x="474" y="56" text-anchor="middle" font-size="18.5" font-weight="700" fill="#ffffff" opacity="0" pointer-events="none">
+              환경 생태 체험학습: 본관 4층 407호 · 오전 8시 40분 · 개인 텀블러
+            </text>
+          </g>
+
+          <!-- Below 칠판: 교탁 -->
+          <g class="map-spot" data-spot="podium">
+            <rect x="405" y="118" width="140" height="56" rx="6" fill="#dec88e" stroke="#1e293b" stroke-width="3.5" />
+            <text x="475" y="156" text-anchor="middle" class="font-hand" font-size="32" font-weight="700" fill="#1e293b">교탁</text>
+          </g>
+
+          <!-- Top-Right beside 칠판: 냉난방기 (Flat & plain, NO pulsing/glow) -->
+          <g class="map-spot" data-spot="hvac">
+            <rect x="716" y="4" width="84" height="90" fill="transparent" />
+            <rect id="hvac-box" x="722" y="12" width="76" height="68" rx="6" fill="#cfe9ff" stroke="#1e293b" stroke-width="3" />
+            <text x="760" y="51" text-anchor="middle" class="font-hand" font-size="22" font-weight="700" fill="#1e293b">냉난방기</text>
+          </g>
+
+          <!-- Top-Right beside 냉난방기: 전등 (Flat & plain, NO pulsing/glow) -->
+          <g class="map-spot" data-spot="light">
+            <rect x="802" y="4" width="78" height="90" fill="transparent" />
+            <rect id="light-box" x="808" y="12" width="64" height="68" rx="6" fill="#ffd6e7" stroke="#1e293b" stroke-width="3" />
+            <text x="840" y="39" text-anchor="middle" class="font-hand" font-size="24" font-weight="700" fill="#1e293b">전</text>
+            <text x="840" y="65" text-anchor="middle" class="font-hand" font-size="24" font-weight="700" fill="#1e293b">등</text>
+          </g>
+
+          <!-- Top-Right Wall: 앞문 -->
+          <g class="map-spot" data-spot="frontDoor">
+            <rect x="890" y="10" width="100" height="244" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3.5" />
+            <text x="940" y="104" text-anchor="middle" class="font-hand" font-size="38" font-weight="700" fill="#1e293b">앞</text>
+            <text x="940" y="176" text-anchor="middle" class="font-hand" font-size="38" font-weight="700" fill="#1e293b">문</text>
+          </g>
+
+          <!-- Right Wall Middle: 교실 사물함 -->
+          <g class="map-spot" data-spot="locker">
+            <rect x="890" y="294" width="100" height="390" rx="6" fill="#c5a87a" stroke="#1e293b" stroke-width="3.5" />
+            <rect x="890" y="294" width="100" height="390" rx="6" fill="url(#locker-texture)" />
+            <text x="940" y="352" text-anchor="middle" class="font-hand" font-size="36" font-weight="700" fill="#1e293b">교</text>
+            <text x="940" y="410" text-anchor="middle" class="font-hand" font-size="36" font-weight="700" fill="#1e293b">실</text>
+            <text x="940" y="468" text-anchor="middle" class="font-hand" font-size="36" font-weight="700" fill="#1e293b">사</text>
+            <text x="940" y="526" text-anchor="middle" class="font-hand" font-size="36" font-weight="700" fill="#1e293b">물</text>
+            <text x="940" y="584" text-anchor="middle" class="font-hand" font-size="36" font-weight="700" fill="#1e293b">함</text>
+          </g>
+
+          <!-- Bottom-Right Wall: 뒷문 -->
+          <g class="map-spot" data-spot="backDoor">
+            <rect x="890" y="738" width="100" height="232" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3.5" />
+            <text x="940" y="828" text-anchor="middle" class="font-hand" font-size="38" font-weight="700" fill="#1e293b">뒷</text>
+            <text x="940" y="900" text-anchor="middle" class="font-hand" font-size="38" font-weight="700" fill="#1e293b">문</text>
+          </g>
+
+          <!-- Center 4x4 Grid of 16 Desks (Rendered via JS) -->
+          <g id="desks-layer"></g>
+
+          <!-- Bottom-Left: 개인악기 (Hand-drawn style drum + drumsticks + brass trumpet) -->
+          <g class="map-spot" data-spot="instrument">
+            <rect x="40" y="706" width="328" height="234" fill="transparent" />
+
+            <!-- Drum -->
+            <g transform="translate(64, 726)">
+              <path d="M 18 45 L 18 118 A 58 24 0 0 0 134 118 L 134 45 Z" fill="#f9c2cc" stroke="#1e293b" stroke-width="3.5" />
+              <path d="M 18 76 Q 76 100 134 76 L 134 94 Q 76 118 18 94 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+              <ellipse cx="76" cy="45" rx="58" ry="23" fill="#e2e8f0" stroke="#1e293b" stroke-width="3.5" />
+              <!-- Crossed drumsticks -->
+              <line x1="36" y1="74" x2="108" y2="18" stroke="#1e293b" stroke-width="11" stroke-linecap="round" />
+              <line x1="36" y1="74" x2="108" y2="18" stroke="#eab308" stroke-width="6" stroke-linecap="round" />
+              <line x1="116" y1="76" x2="46" y2="20" stroke="#1e293b" stroke-width="11" stroke-linecap="round" />
+              <line x1="116" y1="76" x2="46" y2="20" stroke="#f5d08a" stroke-width="6" stroke-linecap="round" />
+            </g>
+
+            <!-- Brass Trumpet -->
+            <g transform="translate(212, 785)">
+              <path d="M 10 28 L 95 28 L 135 4 L 135 54 L 95 32 L 10 32 Z" fill="#facc15" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+              <rect x="0" y="24" width="12" height="12" rx="2" fill="#fde047" stroke="#1e293b" stroke-width="2.5" />
+              <rect x="28" y="32" width="44" height="14" rx="7" fill="none" stroke="#1e293b" stroke-width="6" />
+              <rect x="28" y="32" width="44" height="14" rx="7" fill="none" stroke="#facc15" stroke-width="2.5" />
+              <line x1="40" y1="10" x2="40" y2="32" stroke="#1e293b" stroke-width="5" />
+              <line x1="52" y1="10" x2="52" y2="32" stroke="#1e293b" stroke-width="5" />
+              <line x1="64" y1="10" x2="64" y2="32" stroke="#1e293b" stroke-width="5" />
+              <circle cx="40" cy="8" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2" />
+              <circle cx="52" cy="8" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2" />
+              <circle cx="64" cy="8" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2" />
+              <ellipse cx="135" cy="29" rx="6" ry="23" fill="#eab308" stroke="#1e293b" stroke-width="2.5" />
+            </g>
+
+            <!-- Pink curved arrow & label -->
+            <path d="M 155 882 Q 168 912 208 912" fill="none" stroke="#ec4899" stroke-width="4" stroke-linecap="round" />
+            <polygon points="150,874 162,884 150,888" fill="#ec4899" />
+            <text x="275" y="922" text-anchor="middle" class="font-hand" font-size="30" font-weight="700" fill="#ec4899">개인악기</text>
+          </g>
+
+          <!-- Bottom-Center: 칠판 2 -->
+          <g class="map-spot" data-spot="board2">
+            <rect x="380" y="888" width="452" height="82" rx="6" fill="#82b384" stroke="#1e293b" stroke-width="3.5" />
+            <text x="606" y="941" text-anchor="middle" class="font-hand" font-size="40" font-weight="700" fill="#1e293b">칠판 2</text>
+          </g>
+
+          <!-- NPC & Player Tokens -->
+          <g id="entities-layer">
+            <!-- Teacher NPC -->
+            <g id="npc-teacher" transform="translate(475, 198)" filter="url(#token-shadow)">
+              <circle cx="0" cy="0" r="23" fill="#334155" stroke="#ffffff" stroke-width="3.5" />
+              <text x="0" y="5" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">선생님</text>
+            </g>
+
+            <!-- Friend 1 NPC -->
+            <g id="npc-friend" class="map-spot" data-spot="friend1" transform="translate(394, 434)" filter="url(#token-shadow)" opacity="0">
+              <circle cx="0" cy="0" r="22" fill="#10b981" stroke="#ffffff" stroke-width="3.5" />
+              <text x="0" y="5" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">친구1</text>
+              <!-- Speech bubble -->
+              <g id="friend-bubble" transform="translate(-54, -64)" opacity="0" pointer-events="none">
+                <rect x="0" y="0" width="108" height="34" rx="12" fill="#ffffff" stroke="#10b981" stroke-width="2.5" />
+                <polygon points="46,33 62,33 54,42" fill="#ffffff" stroke="#10b981" stroke-width="2" />
+                <rect x="47" y="30" width="14" height="5" fill="#ffffff" />
+                <text id="friend-bubble-text" x="54" y="22" text-anchor="middle" font-size="13.5" font-weight="800" fill="#065f46">얼른 와!</text>
+              </g>
+            </g>
+
+            <!-- Player Round Token (동그란 오브제) -->
+            <g id="player-token" transform="translate(570, 388)" filter="url(#token-shadow)" pointer-events="none">
+              <circle cx="0" cy="0" r="22" fill="#4f46e5" stroke="#ffffff" stroke-width="3.5" />
+              <text x="0" y="6" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">나</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Brief neutral helper text -->
+    <div class="w-full max-w-[700px] mt-2 text-center text-[11px] sm:text-xs text-slate-500">
+      교실 안의 원하는 장소를 클릭하면 이동하고 선택지가 열립니다.
+    </div>
+  </section>
+
+  <!-- ==================== 3. COMPLETION SCREEN (Neutral) ==================== -->
+  <section id="screen-complete" class="hidden min-h-screen w-full bg-[#f4f6f8] flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-7 text-center space-y-5 animate-modal-pop">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+        <span>✓</span>
+        <span id="complete-save-label">실험 기록이 서버에 저장되었습니다.</span>
+      </div>
+
+      <div>
+        <div class="text-4xl mb-2">🎒</div>
+        <h2 class="text-xl font-extrabold text-slate-900">수행 완료!</h2>
+        <p class="text-sm text-slate-500 mt-1">활동에 참여해 주셔서 감사합니다.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 text-left bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs sm:text-sm">
+        <div>
+          <div class="text-slate-400 text-xs">다음 과목</div>
+          <div id="comp-subject" class="font-bold text-slate-800 mt-0.5">-</div>
+        </div>
+        <div>
+          <div class="text-slate-400 text-xs">퀴즈 점수</div>
+          <div id="comp-quiz-score" class="font-bold text-slate-800 mt-0.5">-</div>
+        </div>
+        <div>
+          <div class="text-slate-400 text-xs">소요 시간</div>
+          <div id="comp-exit-time" class="font-bold text-slate-800 mt-0.5">-</div>
+        </div>
+        <div>
+          <div class="text-slate-400 text-xs">상태</div>
+          <div class="font-bold text-emerald-700 mt-0.5">완료</div>
+        </div>
+      </div>
+
+      <button
+        id="btn-retry"
+        type="button"
+        class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-xs transition cursor-pointer"
+      >
+        처음으로 다시 하기
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== 4. TEACHER NPC 7-QUESTION QUIZ MODAL ==================== -->
+  <div id="modal-quiz" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 sm:p-6 space-y-4 animate-modal-pop">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-9 h-9 rounded-full bg-slate-700 text-white text-[11px] font-extrabold flex items-center justify-center">선생님</span>
+          <span class="font-bold text-sm text-slate-900">선생님</span>
+        </div>
+        <span id="quiz-step-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">공지</span>
+      </div>
+
+      <div id="quiz-text" class="text-sm sm:text-base font-semibold text-slate-800 leading-relaxed whitespace-pre-line"></div>
+
+      <!-- Countdown bar for blackboard notice -->
+      <div id="quiz-notice-bar-wrap" class="hidden space-y-2">
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="quiz-notice-bar" class="h-full bg-emerald-600 rounded-full transition-all duration-100" style="width: 100%"></div>
+        </div>
+        <button
+          id="btn-skip-notice"
+          type="button"
+          class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition cursor-pointer"
+        >
+          공지 확인 완료 · 바로 퀴즈 시작
+        </button>
+      </div>
+
+      <div id="quiz-options" class="grid grid-cols-1 gap-2"></div>
+      <div id="quiz-feedback" class="hidden px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-center"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. FRIEND 1 DIALOGUE MODAL ==================== -->
+  <div id="modal-friend" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 sm:p-6 space-y-4 animate-modal-pop">
+      <div class="flex items-center gap-2">
+        <span class="w-9 h-9 rounded-full bg-emerald-500 text-white text-[11px] font-extrabold flex items-center justify-center">친구1</span>
+        <span class="font-bold text-sm text-slate-900">친구1</span>
+      </div>
+
+      <p id="friend-text" class="text-sm sm:text-base font-medium text-slate-800 leading-relaxed whitespace-pre-line"></p>
+      <div id="friend-options" class="grid grid-cols-1 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. SPOT ACTION POPUP MODAL ==================== -->
+  <div id="modal-spot" class="hidden fixed inset-0 z-40 bg-slate-900/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-3 animate-modal-pop">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="spot-title" class="text-base font-extrabold text-slate-900">장소</h3>
+        <button
+          id="btn-close-spot"
+          type="button"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm flex items-center justify-center cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div id="spot-feedback" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed"></div>
+      <div id="spot-actions" class="grid grid-cols-1 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. ADMIN PASSWORD MODAL (0502) ==================== -->
+  <div id="modal-admin-pw" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4 animate-modal-pop">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">🔒 관리자 인증</h3>
+        <button id="btn-close-pw" type="button" class="text-slate-400 hover:text-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">관리자 대시보드에 접근하려면 암호를 입력하세요.</p>
+      <input
+        id="input-admin-pw"
+        type="password"
+        inputmode="numeric"
+        maxlength="12"
+        placeholder="암호 4자리"
+        class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-center text-base font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      />
+      <p id="pw-error" class="hidden text-xs text-rose-600 font-semibold text-center">암호가 일치하지 않습니다.</p>
+      <button
+        id="btn-submit-pw"
+        type="button"
+        class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer"
+      >
+        확인
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 8. ADMIN DASHBOARD MODAL ==================== -->
+  <div id="modal-admin-dash" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-5xl max-h-[94vh] bg-slate-50 rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">📊 관리자 데이터 대시보드</h2>
+          <span id="admin-db-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">확인 중...</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-admin-refresh" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">새로고침</button>
+          <button id="btn-close-admin" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white cursor-pointer">닫기</button>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+        <!-- Demo Mode Toggle -->
+        <div class="bg-white rounded-xl border border-indigo-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer">
+            <input id="chk-demo-mode" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+            <span class="text-xs sm:text-sm font-bold text-indigo-900">발표 시연 모드 (서버 저장 끄기)</span>
+          </label>
+          <span class="text-[11px] text-slate-500">체크 시 시연 기록이 통계 및 DB에 저장되지 않습니다.</span>
+        </div>
+
+        <!-- KPI Summary Cards (Automatically shows A vs B comparison if B logs exist) -->
+        <div id="admin-kpi-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <!-- Bar Chart Comparison -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-900">지표 비교 그래프</h3>
+          <div id="admin-charts" class="space-y-4"></div>
+        </div>
+
+        <!-- Toolbar & Raw Logs Table -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-slate-700" id="admin-count-label">총 0건</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-export-csv" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                CSV 다운로드
+              </button>
+              <button id="btn-copy-summary" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
+                요약 텍스트 복사
+              </button>
+              <button id="btn-reset-all" type="button" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold cursor-pointer">
+                전체 초기화
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2.5 whitespace-nowrap">시각</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">버전</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">과목</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">설명(초)</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">퀴즈</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">전등OFF</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">냉난방OFF</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">모두OFF</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">퇴실문</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">퇴실총(초)</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">수령후(초)</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">비미션</th>
+                  <th class="px-2 py-2.5 whitespace-nowrap">저장처</th>
+                  <th class="px-2 py-2.5 text-center whitespace-nowrap">삭제</th>
+                </tr>
+              </thead>
+              <tbody id="admin-logs-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal for Delete All (NO browser confirm()) -->
+  <div id="modal-confirm-reset" class="hidden fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4 animate-modal-pop">
+      <h3 class="text-sm font-extrabold text-slate-900">전체 초기화 확인</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">저장된 모든 실험 기록을 삭제하시겠습니까? 삭제된 데이터는 복구할 수 없습니다.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-cancel-reset" type="button" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">취소</button>
+        <button id="btn-confirm-reset" type="button" class="py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white cursor-pointer">전체 삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase + Main Application Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== 1. CONFIG & FIREBASE ====================
+    const SIM_VERSION = "A"; // Strictly control group internally
+    const ADMIN_PASSWORD = "0502";
+    const LOCAL_BACKUP_KEY = "classroom_sim_logs_backup_v1";
+    const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let firebaseReady = false;
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === "undefined" || !__firebase_config) {
+          firebaseReady = false;
+          return;
+        }
+        const firebaseConfig = typeof __firebase_config === "string"
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        firebaseReady = Boolean(currentUser);
+      } catch (err) {
+        console.warn("Firebase 연결 실패 — 오프라인 백업 모드로 전환:", err);
+        firebaseReady = false;
+      }
+    }
+
+    function getLogsCollectionRef() {
+      return collection(db, "artifacts", appId, "public", "data", "classroom_sim_logs");
+    }
+
+    function readLocalBackup() {
+      try {
+        const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writeLocalBackup(list) {
+      try {
+        localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(list));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    async function persistLog(record) {
+      if (state.demoMode) {
+        return { savedTo: "demo" };
+      }
+
+      if (firebaseReady && currentUser && db) {
+        try {
+          const ref = await addDoc(getLogsCollectionRef(), record);
+          return { savedTo: "firebase", id: ref.id };
+        } catch (err) {
+          console.warn("Firestore 저장 실패 — 로컬 백업 저장:", err);
+        }
+      }
+
+      const backup = readLocalBackup();
+      const item = {
+        ...record,
+        id: "local_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        _source: "local"
+      };
+      backup.push(item);
+      writeLocalBackup(backup);
+      return { savedTo: "local", id: item.id };
+    }
+
+    async function fetchAllLogs() {
+      const merged = [];
+      let hasFirebase = false;
+
+      if (firebaseReady && currentUser && db) {
+        try {
+          const snap = await getDocs(getLogsCollectionRef());
+          snap.forEach((docSnap) => {
+            merged.push({ id: docSnap.id, _source: "firebase", ...docSnap.data() });
+          });
+          hasFirebase = true;
+        } catch (err) {
+          console.warn("Firestore 조회 실패:", err);
+        }
+      }
+
+      const localItems = readLocalBackup().map((x) => ({ ...x, _source: "local" }));
+      merged.push(...localItems);
+
+      merged.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+      return { logs: merged, hasFirebase, localCount: localItems.length };
+    }
+
+    // ==================== 2. QUIZ & CLASSROOM DATA ====================
+    const QUIZ_LIST = [
+      {
+        badge: "기억력 1/7",
+        question: "방금 칠판 공지에 적혀 있던 환경 생태 체험학습 장소와 집합 시각, 준비물로 옳은 것은?",
+        options: [
+          "본관 4층 407호 · 오전 8시 40분 · 개인 텀블러",
+          "본관 3층 307호 · 오전 8시 40분 · 개인 텀블러",
+          "본관 4층 407호 · 오전 8시 30분 · 필기구",
+          "신관 4층 407호 · 오전 8시 40분 · 개인 텀블러"
+        ],
+        answer: "본관 4층 407호 · 오전 8시 40분 · 개인 텀블러"
+      },
+      {
+        badge: "상식 2/7",
+        question: "대기 중 증가한 이산화탄소가 바닷물에 녹아 탄산을 형성하고 pH를 낮추어, 산호의 탄산칼슘 골격 형성을 방해하는 현상은?",
+        options: ["해양 산성화", "부영양화", "생물 농축", "적조 현상"],
+        answer: "해양 산성화"
+      },
+      {
+        badge: "산수 3/7",
+        question: "다음 계산의 정답은?\n17 + 28 = ?",
+        options: ["43", "45", "47", "49"],
+        answer: "45"
+      },
+      {
+        badge: "산수 4/7",
+        question: "다음 계산의 정답은?\n12 × 6 = ?",
+        options: ["62", "68", "72", "76"],
+        answer: "72"
+      },
+      {
+        badge: "산수 5/7",
+        question: "다음 계산의 정답은?\n95 - 37 = ?",
+        options: ["56", "58", "62", "64"],
+        answer: "58"
+      },
+      {
+        badge: "넌센스 6/7",
+        question: "왕이 넘어지면?",
+        options: ["꽈당", "킹콩", "왕자", "프린스"],
+        answer: "킹콩"
+      },
+      {
+        badge: "넌센스 7/7",
+        question: "세상에서 가장 가난한 왕은?",
+        options: ["거지왕", "최저임금", "노숙왕", "빈곤왕"],
+        answer: "최저임금"
+      }
+    ];
+
+    const SUPPLY_MAP = {
+      "음악": {
+        subject: "음악",
+        item: "개인 악기",
+        spotHint: "교실 뒤편 왼쪽 개인악기",
+        line: "아 맞다! 다음 시간 음악이잖아. 교실 뒤편에 있는 개인 악기 챙겨서 나가자!"
+      },
+      "미술": {
+        subject: "미술",
+        item: "지난시간 프린트",
+        spotHint: "내책상",
+        line: "아 맞다! 다음 시간 미술이잖아. 내책상 클릭해서 지난시간 프린트 챙겨서 나가자!"
+      },
+      "체육": {
+        subject: "체육",
+        item: "체육복",
+        spotHint: "오른쪽 교실 사물함",
+        line: "아 맞다! 다음 시간 체육이잖아. 오른쪽 교실 사물함에서 체육복 챙겨서 나가자!"
+      }
+    };
+
+    const FRIEND_REPLIES = [
+      {
+        label: "산수부터 진짜 뇌정지 왔음ㅋㅋ 점심 뭐였지?",
+        reply: "인정ㅋㅋ 95 빼기 37에서 순간 멈췄잖아. 오늘 점심은 제육볶음이었던 것 같아!"
+      },
+      {
+        label: "난 꽤 괜찮았는데? 넌센스 웃기더라ㅋㅋ",
+        reply: "오 대단한데? 난 최저임금에서 완전 터졌잖아ㅋㅋ"
+      },
+      {
+        label: "아 너무 졸려서 기억이 하나도 안 나...",
+        reply: "ㄹㅇ 나도 아까부터 졸려 죽겠음. 그래도 조금만 더 버티자!"
+      },
+      {
+        label: "그보다 빨리 다음 수업 준비나 하자",
+        reply: "오케이 지각하면 큰일 나니까 얼른 챙기자!"
+      }
+    ];
+
+    const DESK_COLS = [146, 322, 498, 674];
+    const DESK_ROWS = [222, 344, 466, 588];
+    const DESK_W = 140;
+    const DESK_H = 88;
+
+    const SPOT_COORDS = {
+      computer: { x: 112, y: 204 },
+      board1: { x: 474, y: 114 },
+      podium: { x: 475, y: 196 },
+      hvac: { x: 760, y: 108 },
+      light: { x: 840, y: 108 },
+      frontDoor: { x: 862, y: 152 },
+      locker: { x: 856, y: 490 },
+      backDoor: { x: 862, y: 842 },
+      instrument: { x: 240, y: 742 },
+      board2: { x: 606, y: 854 },
+      myDesk: { x: 568, y: 388 },
+      friend1: { x: 816, y: 200 }
+    };
+
+    const OTHER_DESK_FLAVOR = [
+      "친구가 정성껏 정리한 필기 노트가 펼쳐져 있다.",
+      "연습장 귀퉁이에 귀여운 고양이 낙서가 있다.",
+      "필통이 열려 있고 볼펜이 세 자루 굴러다닌다.",
+      "반쯤 닳은 지우개와 사탕 껍질이 놓여 있다."
+    ];
+
+    // ==================== 3. STATE ====================
+    const state = {
+      phase: "intro", // intro | notice | quiz | friend_wait | friend_talk | roam | complete
+      demoMode: false,
+      subject: "음악",
+      introStartMs: 0,
+      introReadSec: 0,
+      quizStartMs: 0,
+      quizTimeSec: 0,
+      quizIndex: 0,
+      quizScore: 0,
+      exitStartMs: 0,
+      supplyPickupMs: 0,
+      gotSupply: false,
+      lightsOn: true,
+      hvacOn: true,
+      nonMissionCount: 0,
+      noticeTimerId: null,
+      player: { x: 568, y: 388 },
+      teacher: { x: 475, y: 198 },
+      friend: { x: 394, y: 434 },
+      animating: false
+    };
+
+    // ==================== 4. DOM REFS ====================
+    const elIntro = document.getElementById("screen-intro");
+    const elGame = document.getElementById("screen-game");
+    const elComplete = document.getElementById("screen-complete");
+    const svgEl = document.getElementById("classroom-svg");
+
+    const modalQuiz = document.getElementById("modal-quiz");
+    const modalFriend = document.getElementById("modal-friend");
+    const modalSpot = document.getElementById("modal-spot");
+    const modalPw = document.getElementById("modal-admin-pw");
+    const modalDash = document.getElementById("modal-admin-dash");
+    const modalConfirmReset = document.getElementById("modal-confirm-reset");
+
+    const supplyBadge = document.getElementById("supply-badge");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add("hidden"), 2300);
+    }
+
+    // ==================== 5. RENDER 16 DESKS ====================
+    function renderDesks() {
+      const layer = document.getElementById("desks-layer");
+      layer.innerHTML = "";
+      DESK_ROWS.forEach((y, rIdx) => {
+        DESK_COLS.forEach((x, cIdx) => {
+          const isMine = rIdx === 1 && cIdx === 2; // Row 2, Col 3 (1-indexed)
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g.setAttribute("class", "map-spot");
+          g.dataset.spot = isMine ? "myDesk" : `desk_${rIdx}_${cIdx}`;
+          g.dataset.dx = String(x + DESK_W / 2);
+          g.dataset.dy = String(y + DESK_H / 2);
+
+          const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          rect.setAttribute("x", String(x));
+          rect.setAttribute("y", String(y));
+          rect.setAttribute("width", String(DESK_W));
+          rect.setAttribute("height", String(DESK_H));
+          rect.setAttribute("rx", "6");
+          rect.setAttribute("fill", isMine ? "#dec88e" : "#ffffff");
+          rect.setAttribute("stroke", "#1e293b");
+          rect.setAttribute("stroke-width", "3.5");
+          g.appendChild(rect);
+
+          if (isMine) {
+            const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            label.setAttribute("x", String(x + DESK_W / 2));
+            label.setAttribute("y", String(y + 54));
+            label.setAttribute("text-anchor", "middle");
+            label.setAttribute("class", "font-hand");
+            label.setAttribute("font-size", "30");
+            label.setAttribute("font-weight", "700");
+            label.setAttribute("fill", "#1e293b");
+            label.textContent = "내책상";
+            g.appendChild(label);
+          }
+
+          layer.appendChild(g);
+        });
+      });
+    }
+
+    // ==================== 6. SMOOTH TOKEN MOVEMENT ====================
+    function moveToken(elId, posObj, targetX, targetY, durationMs = 400) {
+      return new Promise((resolve) => {
+        const el = document.getElementById(elId);
+        const startX = posObj.x;
+        const startY = posObj.y;
+        const startTime = performance.now();
+
+        function frame(now) {
+          const p = Math.min(1, (now - startTime) / durationMs);
+          const ease = 1 - Math.pow(1 - p, 3);
+          const cx = startX + (targetX - startX) * ease;
+          const cy = startY + (targetY - startY) * ease;
+          el.setAttribute("transform", `translate(${cx.toFixed(1)}, ${cy.toFixed(1)})`);
+          posObj.x = cx;
+          posObj.y = cy;
+
+          if (p < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            resolve();
+          }
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function updateDeviceVisuals() {
+      // Version A: plain subtle dimming only when lights are turned off; no pulsing or nagging
+      const dim = document.getElementById("room-dim-layer");
+      dim.setAttribute("opacity", state.lightsOn ? "0" : "0.22");
+
+      const hvacBox = document.getElementById("hvac-box");
+      hvacBox.setAttribute("fill", state.hvacOn ? "#cfe9ff" : "#e2e8f0");
+
+      const lightBox = document.getElementById("light-box");
+      lightBox.setAttribute("fill", state.lightsOn ? "#ffd6e7" : "#e2e8f0");
+    }
+
+    function setFriendBubble(text, visible) {
+      const bubble = document.getElementById("friend-bubble");
+      const label = document.getElementById("friend-bubble-text");
+      if (text) label.textContent = text;
+      bubble.setAttribute("opacity", visible ? "1" : "0");
+    }
+
+    // ==================== 7. START / RESET FLOW ====================
+    function resetToIntro() {
+      if (state.noticeTimerId) {
+        clearInterval(state.noticeTimerId);
+        state.noticeTimerId = null;
+      }
+      state.phase = "intro";
+      state.introStartMs = performance.now();
+      state.introReadSec = 0;
+      state.quizTimeSec = 0;
+      state.quizIndex = 0;
+      state.quizScore = 0;
+      state.exitStartMs = 0;
+      state.supplyPickupMs = 0;
+      state.gotSupply = false;
+      state.lightsOn = true;
+      state.hvacOn = true;
+      state.nonMissionCount = 0;
+
+      elIntro.classList.remove("hidden");
+      elGame.classList.add("hidden");
+      elComplete.classList.add("hidden");
+      modalQuiz.classList.add("hidden");
+      modalFriend.classList.add("hidden");
+      modalSpot.classList.add("hidden");
+      supplyBadge.classList.add("hidden");
+
+      const teacherEl = document.getElementById("npc-teacher");
+      teacherEl.setAttribute("opacity", "1");
+      state.teacher = { x: 475, y: 198 };
+      teacherEl.setAttribute("transform", "translate(475, 198)");
+
+      const friendEl = document.getElementById("npc-friend");
+      friendEl.setAttribute("opacity", "0");
+      state.friend = { x: 394, y: 434 };
+      friendEl.setAttribute("transform", "translate(394, 434)");
+      setFriendBubble("", false);
+
+      state.player = { x: 568, y: 388 };
+      document.getElementById("player-token").setAttribute("transform", "translate(568, 388)");
+
+      document.getElementById("board1-title").setAttribute("opacity", "1");
+      document.getElementById("board1-notice").setAttribute("opacity", "0");
+
+      updateDeviceVisuals();
+    }
+
+    function beginClassroomFromIntro() {
+      state.introReadSec = Number(((performance.now() - state.introStartMs) / 1000).toFixed(2));
+      const subjects = ["음악", "미술", "체육"];
+      state.subject = subjects[Math.floor(Math.random() * subjects.length)];
+
+      elIntro.classList.add("hidden");
+      elGame.classList.remove("hidden");
+      startNoticeBeforeQuiz();
+    }
+
+    // ==================== 8. TEACHER NOTICE & 7-QUESTION QUIZ ====================
+    function startNoticeBeforeQuiz() {
+      state.phase = "notice";
+      document.getElementById("board1-title").setAttribute("opacity", "0.16");
+      document.getElementById("board1-notice").setAttribute("opacity", "1");
+
+      document.getElementById("quiz-step-badge").textContent = "칠판 공지";
+      document.getElementById("quiz-text").textContent =
+        "칠판 공지: 다음 주 환경 생태 체험학습 장소는 본관 4층 407호이며, 집합 시각은 오전 8시 40분입니다. 준비물은 개인 텀블러입니다.";
+      document.getElementById("quiz-options").innerHTML = "";
+      document.getElementById("quiz-feedback").classList.add("hidden");
+
+      const barWrap = document.getElementById("quiz-notice-bar-wrap");
+      const bar = document.getElementById("quiz-notice-bar");
+      barWrap.classList.remove("hidden");
+      bar.style.width = "100%";
+
+      modalQuiz.classList.remove("hidden");
+
+      const totalMs = 4500;
+      const startMs = performance.now();
+      state.noticeTimerId = setInterval(() => {
+        const elapsed = performance.now() - startMs;
+        const pct = Math.max(0, 100 - (elapsed / totalMs) * 100);
+        bar.style.width = `${pct}%`;
+        if (elapsed >= totalMs) {
+          clearInterval(state.noticeTimerId);
+          state.noticeTimerId = null;
+          startQuizQuestions();
+        }
+      }, 60);
+    }
+
+    function startQuizQuestions() {
+      if (state.noticeTimerId) {
+        clearInterval(state.noticeTimerId);
+        state.noticeTimerId = null;
+      }
+      document.getElementById("board1-title").setAttribute("opacity", "1");
+      document.getElementById("board1-notice").setAttribute("opacity", "0");
+      document.getElementById("quiz-notice-bar-wrap").classList.add("hidden");
+
+      state.phase = "quiz";
+      state.quizStartMs = performance.now();
+      state.quizIndex = 0;
+      renderQuizStep();
+    }
+
+    function renderQuizStep() {
+      const q = QUIZ_LIST[state.quizIndex];
+      document.getElementById("quiz-step-badge").textContent = q.badge;
+      document.getElementById("quiz-text").textContent = q.question;
+      const fb = document.getElementById("quiz-feedback");
+      fb.classList.add("hidden");
+
+      const optsEl = document.getElementById("quiz-options");
+      optsEl.innerHTML = "";
+      q.options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className =
+          "w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-400 text-sm font-semibold text-slate-800 text-left transition cursor-pointer";
+        btn.textContent = opt;
+        btn.onclick = () => selectQuizAnswer(opt, q.answer);
+        optsEl.appendChild(btn);
+      });
+    }
+
+    function selectQuizAnswer(chosen, answer) {
+      document.querySelectorAll("#quiz-options button").forEach((b) => (b.disabled = true));
+      const ok = chosen === answer;
+      if (ok) state.quizScore += 1;
+
+      const fb = document.getElementById("quiz-feedback");
+      fb.classList.remove("hidden", "bg-emerald-50", "text-emerald-700", "bg-amber-50", "text-amber-800");
+      if (ok) {
+        fb.classList.add("bg-emerald-50", "text-emerald-700");
+        fb.textContent = "정답입니다!";
+      } else {
+        fb.classList.add("bg-amber-50", "text-amber-800");
+        fb.textContent = `아쉽네요. 정답은 '${answer}'입니다.`;
+      }
+
+      setTimeout(() => {
+        state.quizIndex += 1;
+        if (state.quizIndex < QUIZ_LIST.length) {
+          renderQuizStep();
+        } else {
+          finishTeacherQuiz();
+        }
+      }, 850);
+    }
+
+    function finishTeacherQuiz() {
+      state.quizTimeSec = Number(((performance.now() - state.quizStartMs) / 1000).toFixed(2));
+      document.getElementById("quiz-step-badge").textContent = "수업 종료";
+      document.getElementById("quiz-text").textContent = "수업 끝! 다들 쉬는 시간 잘 보내고 다음 이동수업 늦지 마.";
+      document.getElementById("quiz-options").innerHTML = "";
+      document.getElementById("quiz-feedback").classList.add("hidden");
+
+      setTimeout(async () => {
+        modalQuiz.classList.add("hidden");
+        // Teacher walks out through 앞문
+        await moveToken("npc-teacher", state.teacher, 862, 132, 620);
+        document.getElementById("npc-teacher").setAttribute("opacity", "0");
+
+        // Silently start exit timer when Teacher leaves
+        state.exitStartMs = performance.now();
+
+        // Friend 1 appears near the aisle calling the player
+        const friendEl = document.getElementById("npc-friend");
+        friendEl.setAttribute("opacity", "1");
+        setFriendBubble("야 잠깐만!", true);
+        state.phase = "friend_wait";
+
+        await moveToken("npc-friend", state.friend, 492, 434, 420);
+
+        // Gently auto-trigger Friend 1 dialogue after ~1 second
+        setTimeout(() => {
+          if (state.phase === "friend_wait") {
+            openFriendDialogue();
+          }
+        }, 950);
+      }, 1050);
+    }
+
+    // ==================== 9. FRIEND 1 DIALOGUE & SUPPLY MISSION ====================
+    function openFriendDialogue() {
+      state.phase = "friend_talk";
+      setFriendBubble("", false);
+      const txtEl = document.getElementById("friend-text");
+      const optsEl = document.getElementById("friend-options");
+
+      txtEl.textContent = "야, 방금 퀴즈 어땠어? 난 산수부터 뇌정지 옴ㅋㅋ 오늘 점심 뭐였는지 기억나?";
+      optsEl.innerHTML = "";
+
+      FRIEND_REPLIES.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className =
+          "w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-emerald-50 hover:border-emerald-400 text-sm font-medium text-slate-800 text-left transition cursor-pointer";
+        btn.textContent = item.label;
+        btn.onclick = () => {
+          const info = SUPPLY_MAP[state.subject];
+          txtEl.textContent = `${item.reply}\n\n${info.line}`;
+          optsEl.innerHTML = "";
+
+          const goBtn = document.createElement("button");
+          goBtn.type = "button";
+          goBtn.className =
+            "w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition cursor-pointer";
+          goBtn.textContent = "응, 챙겨서 갈게!";
+          goBtn.onclick = async () => {
+            modalFriend.classList.add("hidden");
+            state.phase = "roam";
+            supplyBadge.classList.remove("hidden");
+            supplyBadge.textContent = `챙길 것: ${info.item}`;
+            await moveToken("npc-friend", state.friend, 816, 198, 520);
+          };
+          optsEl.appendChild(goBtn);
+        };
+        optsEl.appendChild(btn);
+      });
+
+      modalFriend.classList.remove("hidden");
+    }
+
+    // ==================== 10. MAP INTERACTION & POPUPS ====================
+    svgEl.addEventListener("click", async (e) => {
+      if (state.phase === "friend_wait") {
+        if (e.target.closest('[data-spot="friend1"]')) {
+          openFriendDialogue();
+        }
+        return;
+      }
+      if (state.phase !== "roam" || state.animating) return;
+
+      const spotEl = e.target.closest(".map-spot");
+      if (spotEl) {
+        const spotKey = spotEl.dataset.spot;
+        let tx = 568;
+        let ty = 388;
+
+        if (spotKey.startsWith("desk_")) {
+          tx = Number(spotEl.dataset.dx);
+          ty = Math.min(840, Number(spotEl.dataset.dy) + 54);
+        } else if (SPOT_COORDS[spotKey]) {
+          tx = SPOT_COORDS[spotKey].x;
+          ty = SPOT_COORDS[spotKey].y;
+        }
+
+        state.animating = true;
+        await moveToken("player-token", state.player, tx, ty, 380);
+        state.animating = false;
+        openSpotPopup(spotKey);
+        return;
+      }
+
+      // Click empty grid floor to move token smoothly
+      const pt = svgEl.createSVGPoint();
+      pt.x = e.clientX;
+      pt.y = e.clientY;
+      const svgPt = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+      const cx = Math.max(40, Math.min(865, svgPt.x));
+      const cy = Math.max(105, Math.min(865, svgPt.y));
+
+      state.animating = true;
+      await moveToken("player-token", state.player, cx, cy, 350);
+      state.animating = false;
+    });
+
+    function setSpotFeedback(msg) {
+      const fb = document.getElementById("spot-feedback");
+      fb.textContent = msg;
+      fb.classList.remove("hidden");
+    }
+
+    function openSpotPopup(spotKey) {
+      const titleEl = document.getElementById("spot-title");
+      const listEl = document.getElementById("spot-actions");
+      const fbEl = document.getElementById("spot-feedback");
+
+      fbEl.classList.add("hidden");
+      listEl.innerHTML = "";
+
+      const addChoice = (label, onClick, cls = "bg-slate-50 hover:bg-indigo-50 border-slate-200 text-slate-800") => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `w-full py-2.5 px-4 rounded-xl border text-sm font-semibold text-left transition cursor-pointer ${cls}`;
+        b.textContent = label;
+        b.onclick = onClick;
+        listEl.appendChild(b);
+      };
+
+      const addSupplyPickup = (label, itemLabel) => {
+        addChoice(
+          label,
+          () => {
+            state.gotSupply = true;
+            state.supplyPickupMs = performance.now();
+            supplyBadge.textContent = `✓ ${itemLabel}`;
+            supplyBadge.className = "px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-xs font-bold text-emerald-800 shrink-0";
+            setFriendBubble("얼른 와!", true);
+            setSpotFeedback(`${itemLabel}를 챙겼다! 친구1이 문 앞에서 "얼른 와!"라고 부르고 있다.`);
+            showToast(`${itemLabel} 챙기기 완료!`);
+            openSpotPopup(spotKey);
+          },
+          "bg-amber-50 hover:bg-amber-100 border-amber-400 text-amber-900 font-bold"
+        );
+      };
+
+      if (spotKey === "board1") {
+        titleEl.textContent = "칠판";
+        addChoice("칠판 지우기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("분필 가루를 털어내며 칠판을 깨끗하게 지웠다.");
+        });
+        addChoice("공지 확인하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("다음 주 환경 생태 체험학습: 본관 4층 407호, 오전 8시 40분, 개인 텀블러 지참.");
+        });
+        addChoice("낙서 구경하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("칠판 구석에 누군가 그려둔 작은 고양이 그림이 보인다.");
+        });
+      } else if (spotKey === "board2") {
+        titleEl.textContent = "칠판 2";
+        addChoice("뒤 게시판 공지 확인하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("동아리 발표회 일정과 도서관 추천 도서 목록이 붙어 있다.");
+        });
+        addChoice("쓰레기 정리하기 / 버리기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("게시판 아래에 떨어진 종이 조각을 주워 휴지통에 버렸다.");
+        });
+        addChoice("낙서 보기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("‘이번 주 급식 기대된다’라는 짧은 메모가 적혀 있다.");
+        });
+      } else if (spotKey === "podium") {
+        titleEl.textContent = "교탁";
+        addChoice("교탁 정리하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("흐트러진 유인물과 출석부를 반듯하게 정리했다.");
+        });
+        addChoice("수업 자료 훑어보기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("오늘 수업에 사용된 여섯 번째 대멸종 참고 자료가 놓여 있다.");
+        });
+        addChoice("분필 챙기기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("짧아진 분필을 분필함에 정리해 두었다.");
+        });
+      } else if (spotKey === "computer") {
+        titleEl.textContent = "컴퓨터";
+        addChoice("화면 확인하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("학교 홈페이지 공지사항이 열려 있다.");
+        });
+        addChoice("급식표 보기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("오늘 점심 메뉴는 제육볶음, 계란말이, 된장국, 요구르트다!");
+        });
+        addChoice("그냥 끄지 않고 지나치기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("다음 수업 선생님이 바로 쓰실 것 같아 그대로 두었다.");
+        });
+      } else if (spotKey === "myDesk") {
+        titleEl.textContent = "내책상";
+        if (state.subject === "미술" && !state.gotSupply) {
+          addSupplyPickup("지난시간 프린트 챙기기", "지난시간 프린트");
+        }
+        addChoice("책상 확인하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("교과서와 필통, 텀블러가 제자리에 있다.");
+        });
+        addChoice("필통 정리하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("굴러다니던 볼펜과 지우개를 필통에 깔끔히 넣었다.");
+        });
+        addChoice("책상 위 쓰레기 버리기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("지우개 가루와 빈 메모지를 말끔히 치웠다.");
+        });
+      } else if (spotKey.startsWith("desk_")) {
+        titleEl.textContent = "친구 책상";
+        addChoice("옆자리 친구와 대화하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("친구가 ‘이동수업 늦지 않게 얼른 가자!’며 웃었다.");
+        });
+        addChoice("친구 필기 구경하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("형광펜으로 깔끔하게 정리된 필기가 보인다.");
+        });
+        addChoice("책상 확인하기", () => {
+          state.nonMissionCount += 1;
+          const pick = OTHER_DESK_FLAVOR[Math.floor(Math.random() * OTHER_DESK_FLAVOR.length)];
+          setSpotFeedback(pick);
+        });
+      } else if (spotKey === "locker") {
+        titleEl.textContent = "교실 사물함";
+        if (state.subject === "체육" && !state.gotSupply) {
+          addSupplyPickup("체육복 챙기기", "체육복");
+        }
+        addChoice("사물함 확인하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("내 사물함 안에 여분 교과서와 우산이 들어 있다.");
+        });
+        addChoice("거울 보기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("머리가 살짝 헝클어져 있어서 손으로 정돈했다.");
+        });
+        addChoice("쓰레기 버리기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("사물함 안쪽에 있던 구겨진 영수증을 치웠다.");
+        });
+      } else if (spotKey === "instrument") {
+        titleEl.textContent = "개인악기";
+        if (state.subject === "음악" && !state.gotSupply) {
+          addSupplyPickup("개인 악기 챙기기", "개인 악기");
+        }
+        addChoice("악기 구경하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("친구들의 리코더와 드럼이 가지런히 놓여 있다.");
+        });
+        addChoice("트럼펫 만져보기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("반짝이는 황동 밸브를 가볍게 눌러보았다.");
+        });
+      } else if (spotKey === "friend1") {
+        titleEl.textContent = "친구1";
+        setSpotFeedback(
+          state.gotSupply
+            ? "“얼른 와! 다음 수업 늦겠다!”"
+            : `“아직 ${SUPPLY_MAP[state.subject].item} 안 챙겼잖아! 챙겨서 얼른 와.”`
+        );
+        addChoice("친구와 대화하기", () => {
+          state.nonMissionCount += 1;
+          setSpotFeedback("“오늘도 화이팅하자! 이동수업 끝나면 매점 갈래?”");
+        });
+      } else if (spotKey === "hvac") {
+        // Plain, neutral control — NO pulsing, NO nagging
+        titleEl.textContent = "냉난방기";
+        addChoice("전원 상태 확인", () => {
+          setSpotFeedback(state.hvacOn ? "현재 냉난방기 전원이 켜져 있습니다." : "현재 냉난방기 전원이 꺼져 있습니다.");
+        });
+        addChoice("끄기", () => {
+          state.hvacOn = false;
+          updateDeviceVisuals();
+          setSpotFeedback("냉난방기 전원을 껐습니다.");
+          showToast("냉난방기가 꺼졌습니다.");
+        });
+        addChoice("그대로 두기", () => {
+          modalSpot.classList.add("hidden");
+        });
+      } else if (spotKey === "light") {
+        // Plain, neutral control — NO pulsing, NO nagging
+        titleEl.textContent = "전등";
+        addChoice("스위치 상태 확인", () => {
+          setSpotFeedback(state.lightsOn ? "현재 교실 전등 스위치가 켜져 있습니다." : "현재 교실 전등 스위치가 꺼져 있습니다.");
+        });
+        addChoice("끄기", () => {
+          state.lightsOn = false;
+          updateDeviceVisuals();
+          setSpotFeedback("교실 전등을 껐습니다.");
+          showToast("전등이 꺼졌습니다.");
+        });
+        addChoice("그대로 두기", () => {
+          modalSpot.classList.add("hidden");
+        });
+      } else if (spotKey === "frontDoor" || spotKey === "backDoor") {
+        const doorName = spotKey === "frontDoor" ? "앞문" : "뒷문";
+        titleEl.textContent = doorName;
+
+        if (!state.gotSupply) {
+          setSpotFeedback("“아직 준비물 안 챙겼잖아! 챙겨서 얼른 와.”");
+        } else {
+          // Version A: NO reminder about lights or HVAC before exiting
+          addChoice(
+            "교실 나가기",
+            () => {
+              modalSpot.classList.add("hidden");
+              completeSimulation(doorName);
+            },
+            "bg-indigo-600 hover:bg-indigo-700 border-indigo-700 text-white font-bold"
+          );
+        }
+      }
+
+      modalSpot.classList.remove("hidden");
+    }
+
+    // ==================== 11. COMPLETE & SAVE RECORD ====================
+    async function completeSimulation(exitDoor) {
+      state.phase = "complete";
+      const now = performance.now();
+      const exitTotalSec = Number(((now - state.exitStartMs) / 1000).toFixed(2));
+      const postSupplySec = state.supplyPickupMs > 0
+        ? Number(((now - state.supplyPickupMs) / 1000).toFixed(2))
+        : 0;
+
+      const lightsOff = !state.lightsOn;
+      const hvacOff = !state.hvacOn;
+      const bothOff = lightsOff && hvacOff;
+
+      const record = {
+        version: SIM_VERSION,
+        timestamp: new Date().toISOString(),
+        introReadSec: state.introReadSec,
+        quizScore: state.quizScore,
+        quizTimeSec: state.quizTimeSec,
+        subject: state.subject,
+        exitTotalSec,
+        postSupplySec,
+        lightsOff,
+        hvacOff,
+        bothOff,
+        nonMissionCount: state.nonMissionCount,
+        nudgeShown: false,
+        nudgeAccepted: false,
+        exitDoor
+      };
+
+      const saveResult = await persistLog(record);
+      const saveLabel = document.getElementById("complete-save-label");
+      if (saveResult.savedTo === "demo") {
+        saveLabel.textContent = "시연 모드 완료 (서버에 저장되지 않음)";
+      } else {
+        saveLabel.textContent = "실험 기록이 서버에 저장되었습니다.";
+      }
+
+      document.getElementById("comp-subject").textContent = `${state.subject}`;
+      document.getElementById("comp-quiz-score").textContent = `${state.quizScore} / 7`;
+      document.getElementById("comp-exit-time").textContent = `${exitTotalSec}초`;
+
+      elGame.classList.add("hidden");
+      elComplete.classList.remove("hidden");
+    }
+
+    // ==================== 12. ADMIN DASHBOARD (0502) ====================
+    let cachedAllLogs = [];
+
+    function computeStats(arr) {
+      const n = arr.length;
+      if (n === 0) {
+        return { n: 0, bothPct: 0, lightsPct: 0, hvacPct: 0, avgExit: 0, avgIntro: 0, avgQuiz: 0, avgNonMission: 0 };
+      }
+      const pct = (fn) => Math.round((arr.filter(fn).length / n) * 100);
+      const avg = (fn) => Number((arr.reduce((s, x) => s + Number(fn(x) || 0), 0) / n).toFixed(1));
+      return {
+        n,
+        bothPct: pct((x) => x.bothOff),
+        lightsPct: pct((x) => x.lightsOff),
+        hvacPct: pct((x) => x.hvacOff),
+        avgExit: avg((x) => x.exitTotalSec),
+        avgIntro: avg((x) => x.introReadSec),
+        avgQuiz: avg((x) => x.quizScore),
+        avgNonMission: avg((x) => x.nonMissionCount)
+      };
+    }
+
+    function renderAdminDashboard(logs, hasFirebase, localCount) {
+      cachedAllLogs = logs;
+
+      const dbBadge = document.getElementById("admin-db-badge");
+      if (hasFirebase && localCount > 0) {
+        dbBadge.textContent = `Firebase 연결됨 (로컬 백업 ${localCount}건 포함)`;
+        dbBadge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800";
+      } else if (hasFirebase) {
+        dbBadge.textContent = "Firebase 연결됨";
+        dbBadge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800";
+      } else {
+        dbBadge.textContent = `로컬 백업 모드 (${localCount}건)`;
+        dbBadge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800";
+      }
+
+      document.getElementById("admin-count-label").textContent = `총 ${logs.length}건`;
+
+      const logsA = logs.filter((x) => x.version === "A");
+      const logsB = logs.filter((x) => x.version === "B");
+      const sA = computeStats(logsA);
+      const sB = computeStats(logsB);
+
+      const cardHTML = (title, badgeCls, borderCls, s) => `
+        <div class="bg-white rounded-xl border ${borderCls} p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${badgeCls}">${title}</span>
+            <span class="text-sm font-extrabold text-slate-900">n = ${s.n}명</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 p-2.5 rounded-lg">
+            <div><div class="text-[11px] text-slate-500">모두 OFF</div><div class="text-base font-extrabold text-slate-900">${s.bothPct}%</div></div>
+            <div><div class="text-[11px] text-slate-500">전등 OFF</div><div class="text-base font-extrabold text-slate-900">${s.lightsPct}%</div></div>
+            <div><div class="text-[11px] text-slate-500">냉난방 OFF</div><div class="text-base font-extrabold text-slate-900">${s.hvacPct}%</div></div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs text-slate-600">
+            <div>평균 퇴실 시간: <strong class="text-slate-900">${s.avgExit}초</strong></div>
+            <div>평균 설명 읽기: <strong class="text-slate-900">${s.avgIntro}초</strong></div>
+            <div>평균 퀴즈 점수: <strong class="text-slate-900">${s.avgQuiz} / 7</strong></div>
+            <div>평균 비미션 탐색: <strong class="text-slate-900">${s.avgNonMission}회</strong></div>
+          </div>
+        </div>
+      `;
+
+      const kpiWrap = document.getElementById("admin-kpi-cards");
+      if (logsB.length > 0) {
+        kpiWrap.className = "grid grid-cols-1 md:grid-cols-2 gap-4";
+        kpiWrap.innerHTML =
+          cardHTML("버전 A", "bg-slate-200 text-slate-800", "border-slate-200", sA) +
+          cardHTML("버전 B", "bg-indigo-100 text-indigo-800", "border-indigo-300", sB);
+      } else {
+        kpiWrap.className = "grid grid-cols-1 gap-4";
+        kpiWrap.innerHTML = cardHTML("버전 A (수집 데이터)", "bg-slate-200 text-slate-800", "border-slate-200", sA);
+      }
+
+      // Bar Charts
+      const maxExit = Math.max(10, sA.avgExit, sB.avgExit);
+      const makeBar = (label, valA, valB, unit, maxVal) => {
+        const rowB = logsB.length > 0
+          ? `<div class="grid grid-cols-[54px_1fr_54px] items-center gap-2 text-xs">
+               <span class="font-bold text-indigo-700">버전 B</span>
+               <div class="h-4 bg-indigo-50 rounded-full overflow-hidden"><div class="h-full bg-indigo-600 rounded-full" style="width:${Math.min(100, (valB / maxVal) * 100)}%"></div></div>
+               <span class="font-bold text-right text-indigo-700">${valB}${unit}</span>
+             </div>`
+          : "";
+        return `
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-slate-700">${label}</div>
+            <div class="grid grid-cols-[54px_1fr_54px] items-center gap-2 text-xs">
+              <span class="font-bold text-slate-500">버전 A</span>
+              <div class="h-4 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-slate-600 rounded-full" style="width:${Math.min(100, (valA / maxVal) * 100)}%"></div></div>
+              <span class="font-bold text-right text-slate-700">${valA}${unit}</span>
+            </div>
+            ${rowB}
+          </div>
+        `;
+      };
+
+      document.getElementById("admin-charts").innerHTML =
+        makeBar("모두 OFF (완전 차단률)", sA.bothPct, sB.bothPct, "%", 100) +
+        makeBar("전등 OFF 비율", sA.lightsPct, sB.lightsPct, "%", 100) +
+        makeBar("냉난방기 OFF 비율", sA.hvacPct, sB.hvacPct, "%", 100) +
+        makeBar("평균 퇴실 시간", sA.avgExit, sB.avgExit, "초", maxExit);
+
+      // Raw Logs Table
+      const tbody = document.getElementById("admin-logs-tbody");
+      if (logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="14" class="px-4 py-8 text-center text-slate-400">저장된 기록이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = logs
+        .map((r) => {
+          const dt = r.timestamp
+            ? new Date(r.timestamp).toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+            : "-";
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 whitespace-nowrap text-slate-500">${dt}</td>
+              <td class="px-2 py-2 font-extrabold ${r.version === "B" ? "text-indigo-700" : "text-slate-700"}">${r.version || "A"}</td>
+              <td class="px-2 py-2 whitespace-nowrap">${r.subject || "-"}</td>
+              <td class="px-2 py-2">${r.introReadSec ?? 0}</td>
+              <td class="px-2 py-2">${r.quizScore ?? 0}/7</td>
+              <td class="px-2 py-2 font-bold ${r.lightsOff ? "text-emerald-600" : "text-rose-600"}">${r.lightsOff ? "OFF" : "ON"}</td>
+              <td class="px-2 py-2 font-bold ${r.hvacOff ? "text-emerald-600" : "text-rose-600"}">${r.hvacOff ? "OFF" : "ON"}</td>
+              <td class="px-2 py-2 font-bold ${r.bothOff ? "text-emerald-600" : "text-slate-400"}">${r.bothOff ? "✓" : "✕"}</td>
+              <td class="px-2 py-2 whitespace-nowrap">${r.exitDoor || "-"}</td>
+              <td class="px-2 py-2">${r.exitTotalSec ?? 0}</td>
+              <td class="px-2 py-2">${r.postSupplySec ?? 0}</td>
+              <td class="px-2 py-2">${r.nonMissionCount ?? 0}회</td>
+              <td class="px-2 py-2 text-[11px] text-slate-500">${r._source === "firebase" ? "DB" : "로컬"}</td>
+              <td class="px-2 py-2 text-center">
+                <button data-id="${r.id}" data-src="${r._source}" class="btn-del-one px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] cursor-pointer">삭제</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll(".btn-del-one").forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.dataset.id;
+          const src = btn.dataset.src;
+          if (src === "firebase" && firebaseReady && currentUser && db) {
+            try {
+              await deleteDoc(doc(db, "artifacts", appId, "public", "data", "classroom_sim_logs", id));
+            } catch (err) {
+              console.warn("삭제 실패:", err);
+            }
+          } else {
+            writeLocalBackup(readLocalBackup().filter((x) => x.id !== id));
+          }
+          await refreshAdminData();
+          showToast("선택한 기록을 삭제했습니다.");
+        };
+      });
+    }
+
+    async function refreshAdminData() {
+      const { logs, hasFirebase, localCount } = await fetchAllLogs();
+      renderAdminDashboard(logs, hasFirebase, localCount);
+    }
+
+    // ==================== 13. EVENT LISTENERS ====================
+    elIntro.addEventListener("click", () => {
+      if (state.phase === "intro") beginClassroomFromIntro();
+    });
+
+    document.getElementById("btn-skip-notice").addEventListener("click", startQuizQuestions);
+    document.getElementById("btn-retry").addEventListener("click", resetToIntro);
+    document.getElementById("btn-close-spot").addEventListener("click", () => modalSpot.classList.add("hidden"));
+    modalSpot.addEventListener("click", (e) => {
+      if (e.target === modalSpot) modalSpot.classList.add("hidden");
+    });
+
+    // Admin password modal
+    document.getElementById("btn-admin-trigger").addEventListener("click", () => {
+      document.getElementById("pw-error").classList.add("hidden");
+      document.getElementById("input-admin-pw").value = "";
+      modalPw.classList.remove("hidden");
+      setTimeout(() => document.getElementById("input-admin-pw").focus(), 60);
+    });
+    document.getElementById("btn-close-pw").addEventListener("click", () => modalPw.classList.add("hidden"));
+
+    function checkPassword() {
+      const val = document.getElementById("input-admin-pw").value.trim();
+      if (val === ADMIN_PASSWORD) {
+        modalPw.classList.add("hidden");
+        modalDash.classList.remove("hidden");
+        refreshAdminData();
+      } else {
+        document.getElementById("pw-error").classList.remove("hidden");
+      }
+    }
+    document.getElementById("btn-submit-pw").addEventListener("click", checkPassword);
+    document.getElementById("input-admin-pw").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkPassword();
+    });
+
+    document.getElementById("btn-close-admin").addEventListener("click", () => modalDash.classList.add("hidden"));
+    document.getElementById("btn-admin-refresh").addEventListener("click", refreshAdminData);
+    document.getElementById("chk-demo-mode").addEventListener("change", (e) => {
+      state.demoMode = e.target.checked;
+      showToast(state.demoMode ? "시연 모드가 켜졌습니다 (저장 꺼짐)." : "시연 모드가 꺼졌습니다 (저장 켜짐).");
+    });
+
+    // CSV Download (UTF-8 BOM)
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      const headers = [
+        "version", "timestamp", "introReadSec", "quizScore", "quizTimeSec", "subject",
+        "exitTotalSec", "postSupplySec", "lightsOff", "hvacOff", "bothOff",
+        "nonMissionCount", "nudgeShown", "nudgeAccepted", "exitDoor", "source"
+      ];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = cachedAllLogs.map((r) => [
+        r.version, r.timestamp, r.introReadSec, r.quizScore, r.quizTimeSec, r.subject,
+        r.exitTotalSec, r.postSupplySec, r.lightsOff, r.hvacOff, r.bothOff,
+        r.nonMissionCount, r.nudgeShown, r.nudgeAccepted, r.exitDoor, r._source
+      ].map(esc).join(","));
+
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `교실퇴실시뮬레이션_로그_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV 파일을 다운로드했습니다.");
+    });
+
+    // Copy summary text using document.execCommand('copy')
+    document.getElementById("btn-copy-summary").addEventListener("click", () => {
+      const sA = computeStats(cachedAllLogs.filter((x) => x.version === "A"));
+      const sB = computeStats(cachedAllLogs.filter((x) => x.version === "B"));
+      const lines = [
+        "[《여섯 번째 대멸종》 후속 활동 시뮬레이션 결과 요약]",
+        `• 버전 A (n=${sA.n}): 모두OFF ${sA.bothPct}% | 전등OFF ${sA.lightsPct}% | 냉난방OFF ${sA.hvacPct}% | 평균퇴실 ${sA.avgExit}초 | 평균설명 ${sA.avgIntro}초 | 평균퀴즈 ${sA.avgQuiz}/7 | 비미션 ${sA.avgNonMission}회`
+      ];
+      if (sB.n > 0) {
+        lines.push(`• 버전 B (n=${sB.n}): 모두OFF ${sB.bothPct}% | 전등OFF ${sB.lightsPct}% | 냉난방OFF ${sB.hvacPct}% | 평균퇴실 ${sB.avgExit}초 | 평균설명 ${sB.avgIntro}초 | 평균퀴즈 ${sB.avgQuiz}/7 | 비미션 ${sB.avgNonMission}회`);
+      }
+
+      const ta = document.createElement("textarea");
+      ta.value = lines.join("\n");
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("요약 텍스트가 복사되었습니다.");
+    });
+
+    // Reset all data with custom modal (no confirm())
+    document.getElementById("btn-reset-all").addEventListener("click", () => modalConfirmReset.classList.remove("hidden"));
+    document.getElementById("btn-cancel-reset").addEventListener("click", () => modalConfirmReset.classList.add("hidden"));
+    document.getElementById("btn-confirm-reset").addEventListener("click", async () => {
+      modalConfirmReset.classList.add("hidden");
+      if (firebaseReady && currentUser && db) {
+        try {
+          const snap = await getDocs(getLogsCollectionRef());
+          const ops = [];
+          snap.forEach((d) => ops.push(deleteDoc(doc(db, "artifacts", appId, "public", "data", "classroom_sim_logs", d.id))));
+          await Promise.all(ops);
+        } catch (err) {
+          console.warn("Firestore 전체 삭제 실패:", err);
+        }
+      }
+      localStorage.removeItem(LOCAL_BACKUP_KEY);
+      await refreshAdminData();
+      showToast("모든 데이터가 초기화되었습니다.");
+    });
+
+    // ==================== 14. INIT ====================
+    window.addEventListener("load", async () => {
+      renderDesks();
+      resetToIntro();
+      await initFirebase();
+    });
+  </script>
+</body>
+</html>
